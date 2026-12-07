@@ -1,6 +1,6 @@
 # sistema-banco-de-dados-26.2
 Github copilot - comando: me dê o passo a passo detalhado pra começar a trabalhar com código compartilhado no github em um projeto da faculdade, com 2 amigos. resposta: 
-A forma mais simples para vocês três é usar **um repositório compartilhado**: uma pessoa cria o repositório, convida os outros dois e cada um trabalha em uma branch. Depois, as mudanças entram na branch principal (`main`) por meio de *pull requests*. O Git guarda o histórico das mudanças; o GitHub hospeda o repositório e oferece ferramentas para revisão e colaboração. [Sobre o Git](https://docs.github.com/en/get-started/using-git/about-git) · [GitHub flow](https://docs.github.com/en/get-started/using-github/github-flow)
+"A forma mais simples para vocês três é usar **um repositório compartilhado**: uma pessoa cria o repositório, convida os outros dois e cada um trabalha em uma branch. Depois, as mudanças entram na branch principal (`main`) por meio de *pull requests*. O Git guarda o histórico das mudanças; o GitHub hospeda o repositório e oferece ferramentas para revisão e colaboração. [Sobre o Git](https://docs.github.com/en/get-started/using-git/about-git) · [GitHub flow](https://docs.github.com/en/get-started/using-github/github-flow)
 
 
 ## 1. Preparem as contas e os computadores
@@ -136,4 +136,4 @@ git push
 - **Não enviem senhas, tokens ou chaves de API** para o repositório. Mantenham esses valores fora do código e adicionem arquivos locais de configuração, como `.env`, ao `.gitignore`.
 - Façam commits pequenos e frequentes; isso facilita entender e reverter mudanças.
 - Se o projeto for de grupo, conversem antes de alterar arquivos importantes ou reorganizar pastas.
-- Para começar com menos atrito, podem usar o GitHub Desktop no lugar dos comandos; os conceitos de branch, commit, push e pull request continuam os mesmos. [Conectar-se ao GitHub](https://docs.github.com/en/get-started/using-github/connecting-to-github)
+- Para começar com menos atrito, podem usar o GitHub Desktop no lugar dos comandos; os conceitos de branch, commit, push e pull request continuam os mesmos. [Conectar-se ao GitHub](https://docs.github.com/en/get-started/using-github/connecting-to-github)"

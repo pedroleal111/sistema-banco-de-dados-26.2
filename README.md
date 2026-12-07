@@ -1,5 +1,7 @@
 # sistema-banco-de-dados-26.2
+Github copilot - comando: me dê o passo a passo detalhado pra começar a trabalhar com código compartilhado no github em um projeto da faculdade, com 2 amigos. resposta: 
 A forma mais simples para vocês três é usar **um repositório compartilhado**: uma pessoa cria o repositório, convida os outros dois e cada um trabalha em uma branch. Depois, as mudanças entram na branch principal (`main`) por meio de *pull requests*. O Git guarda o histórico das mudanças; o GitHub hospeda o repositório e oferece ferramentas para revisão e colaboração. [Sobre o Git](https://docs.github.com/en/get-started/using-git/about-git) · [GitHub flow](https://docs.github.com/en/get-started/using-github/github-flow)
+
 
 ## 1. Preparem as contas e os computadores
 

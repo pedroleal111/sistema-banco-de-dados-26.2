@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { apiFetch } from '../api.js';
+import { formatarPerfil } from '../App.jsx';
 
 function hojeIso() {
   const d = new Date();
@@ -8,22 +9,30 @@ function hojeIso() {
   return local.toISOString().slice(0, 10);
 }
 
+function formatarOperacao(op) {
+  if (op === 'REGISTRO') return 'Solicitação';
+  if (op === 'RETIRADA') return 'Retirada';
+  if (op === 'DEVOLUCAO') return 'Devolução';
+  if (op === 'CANCELAMENTO') return 'Cancelamento';
+  return op;
+}
+
 export function renderStatusEmprestimo(status, atrasado) {
   if (status === 'PENDENTE') {
-    return <span className="badge badge-warn">◷ Pendente (Reservado)</span>;
+    return <span className="badge badge-warn">◷ Aguardando retirada</span>;
   }
   if (status === 'RETIRADO') {
     return atrasado ? (
-      <span className="badge badge-danger">! Retirado (EM ATRASO)</span>
+      <span className="badge badge-danger">! Em atraso</span>
     ) : (
-      <span className="badge badge-info">● Retirado (Em Aula)</span>
+      <span className="badge badge-info">● Em uso</span>
     );
   }
   if (status === 'FINALIZADO') {
     return atrasado ? (
-      <span className="badge badge-warn">✓ Finalizado (Com atraso)</span>
+      <span className="badge badge-warn">✓ Devolvido com atraso</span>
     ) : (
-      <span className="badge badge-ok">✓ Finalizado</span>
+      <span className="badge badge-ok">✓ Concluído</span>
     );
   }
   if (status === 'CANCELADO') {
@@ -51,12 +60,10 @@ export default function EmprestimosPanel({ usuario, tipoPreSelecionado, onLimpar
   const [erro, setErro] = useState('');
   const [enviando, setEnviando] = useState(false);
 
-  // Modal nativo <dialog> para Etapa 2 (Retirada com confirmação de responsabilidade)
   const retiradaDialogRef = useRef(null);
   const [empRetirada, setEmpRetirada] = useState(null);
   const [termoAceito, setTermoAceito] = useState(false);
 
-  // Modal nativo <dialog> para Consulta do Histórico (RF 19)
   const historicoDialogRef = useRef(null);
   const [empHistoricoId, setEmpHistoricoId] = useState(null);
   const [historicoItens, setHistoricoItens] = useState([]);
@@ -134,7 +141,7 @@ export default function EmprestimosPanel({ usuario, tipoPreSelecionado, onLimpar
         body: JSON.stringify(payload)
       });
       setMensagem(
-        `Empréstimo #${criado.idEmprestimo} registrado! O banco selecionou e reservou automaticamente a unidade ${criado.equipamento}.`
+        `Empréstimo #${criado.idEmprestimo} registrado! Unidade reservada para sua aula: ${criado.equipamento}.`
       );
       await carregarTudo();
     } catch (err) {
@@ -162,7 +169,7 @@ export default function EmprestimosPanel({ usuario, tipoPreSelecionado, onLimpar
         body: JSON.stringify({ confirmarResponsabilidade: termoAceito })
       });
       retiradaDialogRef.current?.close();
-      setMensagem(`Retirada do empréstimo #${empRetirada.idEmprestimo} confirmada! Equipamento marcado como EMPRESTADO.`);
+      setMensagem(`Retirada do empréstimo #${empRetirada.idEmprestimo} confirmada.`);
       await carregarTudo();
     } catch (err) {
       setErro(err.message);
@@ -176,7 +183,7 @@ export default function EmprestimosPanel({ usuario, tipoPreSelecionado, onLimpar
     setMensagem('');
     try {
       await apiFetch(`/api/emprestimos/${emp.idEmprestimo}/devolucao`, { method: 'POST' });
-      setMensagem(`Devolução do empréstimo #${emp.idEmprestimo} registrada! Unidade ${emp.equipamentoIdentificacao} voltou para DISPONÍVEL.`);
+      setMensagem(`Devolução registrada! O equipamento ${emp.equipamentoIdentificacao} já está disponível novamente.`);
       await carregarTudo();
     } catch (err) {
       setErro(err.message);
@@ -188,7 +195,7 @@ export default function EmprestimosPanel({ usuario, tipoPreSelecionado, onLimpar
     setMensagem('');
     try {
       await apiFetch(`/api/emprestimos/${emp.idEmprestimo}/cancelamento`, { method: 'POST' });
-      setMensagem(`Empréstimo #${emp.idEmprestimo} cancelado. Unidade ${emp.equipamentoIdentificacao} liberada para DISPONÍVEL.`);
+      setMensagem(`Reserva #${emp.idEmprestimo} cancelada e equipamento liberado.`);
       await carregarTudo();
     } catch (err) {
       setErro(err.message);
@@ -226,19 +233,18 @@ export default function EmprestimosPanel({ usuario, tipoPreSelecionado, onLimpar
         </div>
       )}
 
-      {/* Etapa 1: Registro rápido (RF 08 & RNF 29) */}
       <section className="card" aria-labelledby="novo-emp-title">
         <div className="card-header">
-          <h2 id="novo-emp-title">Etapa 1 — Solicitar / Registrar Empréstimo (Procedure sp_registrar_emprestimo)</h2>
+          <h2 id="novo-emp-title">Solicitar Empréstimo</h2>
         </div>
         <p style={{ marginBlockStart: 0, fontSize: '0.9rem', color: 'var(--text-muted)' }}>
-          Escolha apenas o <strong>tipo de equipamento</strong>; o MySQL seleciona automaticamente uma unidade disponível com bloqueio transacional (<code>FOR UPDATE</code>) e a reserva.
+          Escolha o tipo de equipamento, o local e o horário da aula. O sistema separa automaticamente uma unidade disponível para você.
         </p>
 
         {tipoAtual?.alertaIndisponibilidade && (
           <div className="banner banner-warn" role="alert">
             <span>
-              <strong>Alerta (RF 11):</strong> O tipo <strong>{tipoAtual.tipoEquipamento}</strong> não possui nenhuma unidade disponível no momento.
+              Não há nenhuma unidade de <strong>{tipoAtual.tipoEquipamento}</strong> disponível neste momento.
             </span>
           </div>
         )}
@@ -257,7 +263,7 @@ export default function EmprestimosPanel({ usuario, tipoPreSelecionado, onLimpar
                 >
                   {professores.map((p) => (
                     <option key={p.idUsuario} value={p.idUsuario}>
-                      {p.nome} ({p.perfil})
+                      {p.nome}
                     </option>
                   ))}
                 </select>
@@ -265,7 +271,7 @@ export default function EmprestimosPanel({ usuario, tipoPreSelecionado, onLimpar
             )}
 
             <div className="field">
-              <label htmlFor="emp-tipo">Tipo de equipamento *</label>
+              <label htmlFor="emp-tipo">Equipamento *</label>
               <select
                 id="emp-tipo"
                 name="idTipo"
@@ -275,7 +281,7 @@ export default function EmprestimosPanel({ usuario, tipoPreSelecionado, onLimpar
               >
                 {disponibilidade.map((t) => (
                   <option key={t.idTipo} value={t.idTipo}>
-                    {t.tipoEquipamento} ({t.disponiveis} disp.)
+                    {t.tipoEquipamento} — {t.disponiveis} {t.disponiveis === 1 ? 'disponível' : 'disponíveis'}
                   </option>
                 ))}
               </select>
@@ -353,36 +359,35 @@ export default function EmprestimosPanel({ usuario, tipoPreSelecionado, onLimpar
 
             <div>
               <button type="submit" className="btn btn-primary" style={{ inlineSize: '100%' }} disabled={enviando}>
-                {enviando ? 'Registrando...' : 'Registrar Empréstimo'}
+                {enviando ? 'Reservando...' : 'Solicitar Equipamento'}
               </button>
             </div>
           </div>
         </form>
       </section>
 
-      {/* Lista e operações das Etapas 2, 3, Cancelamento e Histórico */}
       <section className="card" aria-labelledby="lista-emp-title">
         <div className="card-header">
           <h2 id="lista-emp-title">
-            {usuario.perfil === 'PROFESSOR' ? 'Meus Empréstimos' : 'Gerenciamento de Empréstimos'}
+            {usuario.perfil === 'PROFESSOR' ? 'Meus Empréstimos' : 'Empréstimos Registrados'}
           </h2>
           <button type="button" className="btn btn-secondary btn-sm" onClick={carregarTudo}>
-            Atualizar Lista
+            Atualizar
           </button>
         </div>
 
         <div tabIndex={0} role="region" aria-labelledby="caption-emp" className="table-wrapper">
           <table className="data-table">
             <caption id="caption-emp">
-              Movimentações de empréstimo (Etapa 1: Registro · Etapa 2: Retirada · Etapa 3: Devolução · Cancelamento)
+              Acompanhamento de reservas, retiradas e devoluções
             </caption>
             <thead>
               <tr>
                 <th>Nº</th>
-                <th>Data / Horários</th>
+                <th>Data e Horário</th>
                 <th>Professor</th>
-                <th>Equipamento Alocado</th>
-                <th>Sala / Disciplina</th>
+                <th>Equipamento</th>
+                <th>Sala e Disciplina</th>
                 <th>Situação</th>
                 <th>Ações</th>
               </tr>
@@ -391,20 +396,20 @@ export default function EmprestimosPanel({ usuario, tipoPreSelecionado, onLimpar
               {emprestimos.map((emp) => (
                 <tr key={emp.idEmprestimo}>
                   <th>#{emp.idEmprestimo}</th>
-                  <td data-label="Data / Horários">
+                  <td data-label="Data e Horário">
                     <div><strong>{emp.dataEmprestimo}</strong></div>
                     <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                      Saída: {emp.horaSaida?.slice(0, 5)} · Prev.: {emp.devolucaoPrevista?.slice(0, 5)}
+                      {emp.horaSaida?.slice(0, 5)} até {emp.devolucaoPrevista?.slice(0, 5)}
                     </div>
                     {emp.devolucaoReal && (
                       <div style={{ fontSize: '0.8rem', color: 'var(--ok-text)' }}>
-                        Dev. real: {emp.devolucaoReal.replace('T', ' ').slice(0, 16)}
+                        Entregue em {emp.devolucaoReal.replace('T', ' ').slice(0, 16)}
                       </div>
                     )}
                   </td>
                   <td data-label="Professor">{emp.professor}</td>
                   <td data-label="Equipamento">{emp.equipamento}</td>
-                  <td data-label="Sala / Disciplina">
+                  <td data-label="Sala e Disciplina">
                     <div>{emp.sala}</div>
                     <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
                       {emp.disciplinaCodigo} — {emp.disciplina}
@@ -420,7 +425,7 @@ export default function EmprestimosPanel({ usuario, tipoPreSelecionado, onLimpar
                             className="btn btn-primary btn-sm"
                             onClick={() => abrirModalRetirada(emp)}
                           >
-                            Confirmar Retirada
+                            Retirar
                           </button>
                           <button
                             type="button"
@@ -437,7 +442,7 @@ export default function EmprestimosPanel({ usuario, tipoPreSelecionado, onLimpar
                           className="btn btn-success btn-sm"
                           onClick={() => registrarDevolucao(emp)}
                         >
-                          Registrar Devolução
+                          Devolver
                         </button>
                       )}
                       <button
@@ -453,7 +458,7 @@ export default function EmprestimosPanel({ usuario, tipoPreSelecionado, onLimpar
               ))}
               {emprestimos.length === 0 && (
                 <tr>
-                  <td colSpan={7}>Nenhum empréstimo encontrado.</td>
+                  <td colSpan={7}>Nenhum empréstimo registrado até o momento.</td>
                 </tr>
               )}
             </tbody>
@@ -461,11 +466,10 @@ export default function EmprestimosPanel({ usuario, tipoPreSelecionado, onLimpar
         </div>
       </section>
 
-      {/* Native <dialog> Modal: Etapa 2 - Retirada e Termo de Responsabilidade (RF 08) */}
       <dialog ref={retiradaDialogRef} aria-labelledby="dlg-retirada-title">
         <div className="dialog-header">
           <h1 id="dlg-retirada-title">
-            Etapa 2 — Confirmar Retirada {empRetirada ? `(#${empRetirada.idEmprestimo})` : ''}
+            Confirmar Retirada {empRetirada ? `#${empRetirada.idEmprestimo}` : ''}
           </h1>
           <button
             type="button"
@@ -479,11 +483,11 @@ export default function EmprestimosPanel({ usuario, tipoPreSelecionado, onLimpar
           <div className="dialog-body">
             {empRetirada && (
               <p style={{ marginBlockStart: 0 }}>
-                Unidade reservada: <strong>{empRetirada.equipamento}</strong>
+                Equipamento: <strong>{empRetirada.equipamento}</strong>
                 <br />
-                Professor responsável: <strong>{empRetirada.professor}</strong>
+                Professor: <strong>{empRetirada.professor}</strong>
                 <br />
-                Local de uso: <strong>{empRetirada.sala}</strong> ({empRetirada.disciplinaCodigo})
+                Sala: <strong>{empRetirada.sala}</strong> — {empRetirada.disciplina}
               </p>
             )}
             <div className="checkbox-row">
@@ -496,7 +500,7 @@ export default function EmprestimosPanel({ usuario, tipoPreSelecionado, onLimpar
                 required
               />
               <label htmlFor="chk-responsabilidade">
-                Confirmo a retirada física da unidade e a responsabilidade do professor pela guarda e devolução do equipamento até o horário previsto (RF 08).
+                Confirmo a retirada do equipamento e a responsabilidade pela sua guarda e devolução até o horário previsto.
               </label>
             </div>
           </div>
@@ -515,10 +519,9 @@ export default function EmprestimosPanel({ usuario, tipoPreSelecionado, onLimpar
         </form>
       </dialog>
 
-      {/* Native <dialog> Modal: Histórico de Operações do Empréstimo (RF 12 e RF 19) */}
       <dialog ref={historicoDialogRef} aria-labelledby="dlg-hist-title">
         <div className="dialog-header">
-          <h1 id="dlg-hist-title">Histórico do Empréstimo #{empHistoricoId} (RF 19)</h1>
+          <h1 id="dlg-hist-title">Histórico do Empréstimo #{empHistoricoId}</h1>
           <button
             type="button"
             className="btn btn-secondary btn-sm"
@@ -531,27 +534,27 @@ export default function EmprestimosPanel({ usuario, tipoPreSelecionado, onLimpar
           <div tabIndex={0} role="region" aria-labelledby="caption-hist-dlg" className="table-wrapper">
             <table className="data-table">
               <caption id="caption-hist-dlg">
-                Auditoria automática gravada na tabela historico_emprestimo
+                Movimentações registradas neste empréstimo
               </caption>
               <thead>
                 <tr>
-                  <th>Operação</th>
+                  <th>Etapa</th>
                   <th>Data</th>
                   <th>Hora</th>
-                  <th>Executado por</th>
+                  <th>Responsável</th>
                 </tr>
               </thead>
               <tbody>
                 {historicoItens.map((h) => (
                   <tr key={h.idHistorico}>
-                    <th>{h.operacao}</th>
+                    <th>{formatarOperacao(h.operacao)}</th>
                     <td data-label="Data">{h.dataOperacao}</td>
                     <td data-label="Hora">{h.horaOperacao}</td>
-                    <td data-label="Executado por">
-                      {h.usuarioExecutor} ({h.perfilExecutor})
+                    <td data-label="Responsável">
+                      {h.usuarioExecutor} · {formatarPerfil(h.perfilExecutor)}
                       {!h.usuarioAtivo && (
                         <span className="badge badge-neutral" style={{ marginInlineStart: '0.4rem' }}>
-                          Usuário inativo — histórico preservado
+                          Conta inativa
                         </span>
                       )}
                     </td>
@@ -567,7 +570,7 @@ export default function EmprestimosPanel({ usuario, tipoPreSelecionado, onLimpar
             className="btn btn-primary"
             onClick={() => historicoDialogRef.current?.close()}
           >
-            Concluir
+            Fechar
           </button>
         </div>
       </dialog>

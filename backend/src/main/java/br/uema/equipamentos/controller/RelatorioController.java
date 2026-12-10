@@ -20,7 +20,6 @@ public class RelatorioController {
         this.jdbc = jdbc;
     }
 
-    // RF 13 + RF 11: Disponibilidade por tipo de equipamento e alerta de indisponibilidade
     @GetMapping("/disponibilidade")
     public List<Map<String, Object>> disponibilidadePorTipo() {
         return jdbc.query(
@@ -42,7 +41,6 @@ public class RelatorioController {
         );
     }
 
-    // RF 14: Equipamentos em manutenção
     @GetMapping("/manutencao")
     public List<Map<String, Object>> equipamentosEmManutencao() {
         return jdbc.query(
@@ -59,7 +57,6 @@ public class RelatorioController {
         );
     }
 
-    // RF 15: Relatório de empréstimos ativos (PENDENTE ou RETIRADO)
     @GetMapping("/ativos")
     public List<Map<String, Object>> emprestimosAtivos() {
         return jdbc.query(
@@ -82,7 +79,6 @@ public class RelatorioController {
         );
     }
 
-    // RF 16: Relatório de empréstimos atrasados
     @GetMapping("/atrasados")
     public List<Map<String, Object>> emprestimosAtrasados() {
         return jdbc.query(
@@ -105,7 +101,6 @@ public class RelatorioController {
         );
     }
 
-    // RF 17: Relatório de empréstimos por período (Stored Procedure)
     @GetMapping("/periodo")
     public List<Map<String, Object>> emprestimosPorPeriodo(
             @RequestParam(required = false) LocalDate inicio,
@@ -137,7 +132,6 @@ public class RelatorioController {
         );
     }
 
-    // RF 18: Relatório de empréstimos por professor no período (Stored Procedure)
     @GetMapping("/por-professor")
     public List<Map<String, Object>> emprestimosPorProfessor(
             @RequestParam(required = false) LocalDate inicio,

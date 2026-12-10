@@ -1,8 +1,3 @@
-# ============================================================================
-# Script de Backup Consistente do Banco MySQL (RNF 20 / Glossário: Backup)
-# Gera dump completo (dados + triggers + procedures + views) em backups/
-# ============================================================================
-
 $ErrorActionPreference = "Stop"
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 $EnvFile = Join-Path $ProjectRoot ".env"
@@ -60,7 +55,7 @@ try {
     if ($LASTEXITCODE -ne 0) {
         throw "Erro ao executar mysqldump (código $LASTEXITCODE)."
     }
-    Write-Host "Backup gerado com sucesso em: $outFile" -ForegroundColor Green
+    Write-Host "Backup salvo em: $outFile" -ForegroundColor Green
 } finally {
     Remove-Item Env:MYSQL_PWD -ErrorAction SilentlyContinue
 }

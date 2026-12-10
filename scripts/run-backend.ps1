@@ -1,8 +1,3 @@
-# ============================================================================
-# Script para compilar e iniciar o Backend Spring Boot (Java 21 + MySQL)
-# Localiza automaticamente o JDK 21 e o Maven (baixando em .tools/ se ausente)
-# ============================================================================
-
 param(
     [switch]$CompileOnly,
     [switch]$TestOnly
@@ -13,7 +8,6 @@ $ProjectRoot = Split-Path -Parent $PSScriptRoot
 $BackendDir = Join-Path $ProjectRoot "backend"
 $EnvFile = Join-Path $ProjectRoot ".env"
 
-# 1. Carrega variáveis do .env local
 if (Test-Path $EnvFile) {
     Get-Content $EnvFile | ForEach-Object {
         $line = $_.Trim()
@@ -24,7 +18,6 @@ if (Test-Path $EnvFile) {
     }
 }
 
-# 2. Localiza JDK 21+
 $JdkPath = $null
 if ($env:JAVA_HOME -and (Test-Path (Join-Path $env:JAVA_HOME "bin\javac.exe"))) {
     $JdkPath = $env:JAVA_HOME
@@ -44,14 +37,13 @@ if ($env:JAVA_HOME -and (Test-Path (Join-Path $env:JAVA_HOME "bin\javac.exe"))) 
 }
 
 if (-not $JdkPath) {
-    Write-Error "JDK 21 não encontrado. Instale o Java 21 ou defina a variável JAVA_HOME."
+    Write-Error "JDK 21 não encontrado. Instale o Java 21 ou defina JAVA_HOME."
     exit 1
 }
 
 $env:JAVA_HOME = $JdkPath
 $env:PATH = "$(Join-Path $JdkPath 'bin');$env:PATH"
 
-# 3. Localiza Maven global ou local (.tools/apache-maven-3.9.9)
 $MvnCmd = $null
 $globalMvn = Get-Command "mvn" -ErrorAction SilentlyContinue
 if ($globalMvn) {
@@ -60,7 +52,7 @@ if ($globalMvn) {
     $ToolsDir = Join-Path $ProjectRoot ".tools"
     $LocalMvn = Join-Path $ToolsDir "apache-maven-3.9.9\bin\mvn.cmd"
     if (-not (Test-Path $LocalMvn)) {
-        Write-Host "Maven não encontrado no PATH. Baixando Apache Maven 3.9.9 em .tools/ ..." -ForegroundColor Cyan
+        Write-Host "Baixando Maven local em .tools/ ..." -ForegroundColor Cyan
         New-Item -ItemType Directory -Force -Path $ToolsDir | Out-Null
         $ZipPath = Join-Path $ToolsDir "maven.zip"
         Invoke-WebRequest -Uri "https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.9/apache-maven-3.9.9-bin.zip" -OutFile $ZipPath
@@ -77,7 +69,7 @@ try {
     } elseif ($CompileOnly) {
         & $MvnCmd -B test-compile
     } else {
-        Write-Host "Iniciando API Spring Boot em http://localhost:8080 ..." -ForegroundColor Green
+        Write-Host "Iniciando backend em http://localhost:8080 ..." -ForegroundColor Green
         & $MvnCmd spring-boot:run
     }
     if ($LASTEXITCODE -ne 0) {

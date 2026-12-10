@@ -1,8 +1,3 @@
-# ============================================================================
-# Script de Inicialização do Banco de Dados MySQL (Windows PowerShell)
-# Executa em ordem: 01_schema -> 02_triggers -> 03_procedures -> 04_views -> 05_seed
-# ============================================================================
-
 param(
     [switch]$SkipSeed
 )
@@ -11,7 +6,6 @@ $ErrorActionPreference = "Stop"
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 $EnvFile = Join-Path $ProjectRoot ".env"
 
-# 1. Carrega variáveis do arquivo .env local (sem exibir segredos no terminal)
 $envVars = @{}
 if (Test-Path $EnvFile) {
     Get-Content $EnvFile | ForEach-Object {
@@ -34,7 +28,6 @@ if ($DbUrl -match "jdbc:mysql://([^:/]+)(?::(\d+))?/") {
     if ($Matches[2]) { $DbPort = $Matches[2] }
 }
 
-# 2. Localiza o executável mysql.exe
 $MysqlExe = $null
 $cmd = Get-Command "mysql" -ErrorAction SilentlyContinue
 if ($cmd) {
@@ -51,7 +44,7 @@ if ($cmd) {
 }
 
 if (-not $MysqlExe) {
-    Write-Error "mysql.exe não encontrado. Verifique a instalação do MySQL Server 8.0."
+    Write-Error "mysql.exe não encontrado. Verifique a instalação do MySQL Server."
     exit 1
 }
 
@@ -76,7 +69,7 @@ try {
         $scriptPath = Join-Path (Join-Path $ProjectRoot "database") $scriptName
         Write-Host "Executando $scriptName ..." -ForegroundColor Cyan
 
-        # Lê os bytes UTF-8 sem BOM diretamente para evitar corrupção pelo $OutputEncoding ASCII do PowerShell 5.1
+        # Envia bytes UTF-8 direto ao mysql.exe para preservar acentuação no PowerShell 5.1
         $sqlText = [System.IO.File]::ReadAllText($scriptPath, [System.Text.Encoding]::UTF8)
         $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
         $sqlBytes = $utf8NoBom.GetBytes($sqlText)
@@ -105,7 +98,7 @@ try {
             throw "Falha ao executar $scriptName (código $($proc.ExitCode))."
         }
     }
-    Write-Host "Banco 'gerenciamento_equipamentos' criado e populado com sucesso!" -ForegroundColor Green
+    Write-Host "Banco 'gerenciamento_equipamentos' pronto!" -ForegroundColor Green
 } finally {
     Remove-Item Env:MYSQL_PWD -ErrorAction SilentlyContinue
 }

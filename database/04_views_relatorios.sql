@@ -1,16 +1,7 @@
--- ============================================================================
--- Sistema de Gerenciamento de Empréstimo de Equipamentos (UEMA)
--- Script 04: Views de Consultas e Relatórios (Seção B2: RF 11 e RF 13 a RF 19)
--- ============================================================================
-
 SET NAMES utf8mb4;
 USE `gerenciamento_equipamentos`;
 
--- ----------------------------------------------------------------------------
--- View 1: Consulta de equipamentos disponíveis por tipo + Alerta (RF 11 e RF 13)
--- Exibe para cada tipo: total de unidades, disponíveis, reservadas, emprestadas,
--- em manutenção, inativas e flag `alerta_indisponibilidade` (RF 11).
--- ----------------------------------------------------------------------------
+-- Quantitativo de unidades por categoria de equipamento
 CREATE OR REPLACE VIEW `vw_disponibilidade_por_tipo` AS
 SELECT
   te.id_tipo,
@@ -30,10 +21,6 @@ FROM `tipo_equipamento` te
 LEFT JOIN `equipamento` eq ON eq.id_tipo = te.id_tipo
 GROUP BY te.id_tipo, te.nome, te.descricao;
 
--- ----------------------------------------------------------------------------
--- View 2: Consulta de equipamentos em manutenção (RF 14)
--- Exibe os equipamentos em manutenção com o tipo e a identificação.
--- ----------------------------------------------------------------------------
 CREATE OR REPLACE VIEW `vw_equipamentos_manutencao` AS
 SELECT
   eq.id_equipamento,
@@ -45,9 +32,6 @@ FROM `equipamento` eq
 INNER JOIN `tipo_equipamento` te ON te.id_tipo = eq.id_tipo
 WHERE eq.status = 'MANUTENCAO';
 
--- ----------------------------------------------------------------------------
--- View 3: Visão completa de empréstimos (apoia listagens e RF 17)
--- ----------------------------------------------------------------------------
 CREATE OR REPLACE VIEW `vw_detalhes_emprestimos` AS
 SELECT
   e.id_emprestimo,
@@ -85,10 +69,6 @@ INNER JOIN `tipo_equipamento` te ON te.id_tipo = eq.id_tipo
 INNER JOIN `sala` s              ON s.id_sala = e.id_sala
 INNER JOIN `disciplina` d        ON d.id_disciplina = e.id_disciplina;
 
--- ----------------------------------------------------------------------------
--- View 4: Relatório de empréstimos ativos (RF 15)
--- Empréstimos ainda não finalizados nem cancelados (PENDENTE ou RETIRADO).
--- ----------------------------------------------------------------------------
 CREATE OR REPLACE VIEW `vw_emprestimos_ativos` AS
 SELECT
   id_emprestimo,
@@ -108,10 +88,6 @@ SELECT
 FROM `vw_detalhes_emprestimos`
 WHERE status IN ('PENDENTE', 'RETIRADO');
 
--- ----------------------------------------------------------------------------
--- View 5: Relatório de empréstimos atrasados (RF 16)
--- Empréstimos retirados e ainda não devolvidos cuja devolução prevista já passou.
--- ----------------------------------------------------------------------------
 CREATE OR REPLACE VIEW `vw_emprestimos_atrasados` AS
 SELECT
   id_emprestimo,
@@ -132,10 +108,6 @@ FROM `vw_detalhes_emprestimos`
 WHERE status = 'RETIRADO'
   AND NOW() > TIMESTAMP(data_emprestimo, devolucao_prevista);
 
--- ----------------------------------------------------------------------------
--- View 6: Consulta do histórico de operações de empréstimos (RF 19)
--- Contém operação, data, hora e o usuário que a executou.
--- ----------------------------------------------------------------------------
 CREATE OR REPLACE VIEW `vw_historico_operacoes` AS
 SELECT
   h.id_historico,

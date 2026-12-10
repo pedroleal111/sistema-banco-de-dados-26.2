@@ -24,44 +24,42 @@ public class GlobalExceptionHandler {
         String msg = ex.getBindingResult().getFieldErrors().stream()
                 .findFirst()
                 .map(fe -> fe.getField() + ": " + fe.getDefaultMessage())
-                .orElse("Dados invalidos na requisicao.");
+                .orElse("Preencha os campos obrigatórios corretamente.");
         return ResponseEntity.badRequest().body(Map.of("erro", msg));
     }
 
     @ExceptionHandler(DuplicateKeyException.class)
     public ResponseEntity<Map<String, String>> handleDuplicate(DuplicateKeyException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(Map.of("erro", "Ja existe um registro cadastrado com este identificador unico (e-mail, nome, codigo ou patrimonio)."));
+                .body(Map.of("erro", "Já existe um cadastro com esse identificador (e-mail, nome, código ou patrimônio)."));
     }
 
     @ExceptionHandler(DataAccessException.class)
     public ResponseEntity<Map<String, String>> handleDataAccess(DataAccessException ex) {
         SQLException sqlEx = findSqlException(ex);
         if (sqlEx != null) {
-            // SIGNAL SQLSTATE '45000' disparado pelas Triggers e Stored Procedures do MySQL!
+            // Regras de negócio disparadas por SIGNAL no MySQL
             if ("45000".equals(sqlEx.getSQLState())) {
                 return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
                         .body(Map.of("erro", sqlEx.getMessage()));
             }
-            // Violacao de chave estrangeira ON DELETE RESTRICT (1451)
             if (sqlEx.getErrorCode() == 1451) {
                 return ResponseEntity.status(HttpStatus.CONFLICT)
-                        .body(Map.of("erro", "Nao e possivel remover este registro pois ele possui vinculos ativos no banco de dados (integridade referencial ON DELETE RESTRICT)."));
+                        .body(Map.of("erro", "Não é possível remover este item porque ele já está vinculado a outros registros."));
             }
-            // Violacao de CHECK constraint no MySQL 8.0 (3819)
             if (sqlEx.getErrorCode() == 3819) {
                 return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
-                        .body(Map.of("erro", "Restricao CHECK do banco violada: verifique se o horario de devolucao prevista e posterior ao horario de saida."));
+                        .body(Map.of("erro", "O horário de devolução prevista precisa ser posterior ao horário de saída."));
             }
         }
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(Map.of("erro", "Erro ao executar operacao no banco de dados: " + ex.getMostSpecificCause().getMessage()));
+                .body(Map.of("erro", "Erro ao acessar o banco de dados: " + ex.getMostSpecificCause().getMessage()));
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, String>> handleGeneric(Exception ex) {
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(Map.of("erro", "Erro inesperado no servidor: " + ex.getMessage()));
+                .body(Map.of("erro", "Ocorreu um erro inesperado no servidor."));
     }
 
     private SQLException findSqlException(Throwable t) {

@@ -108,7 +108,7 @@ public class UsuarioController {
             @AuthenticationPrincipal AuthenticatedUser logado
     ) {
         if (logado.idUsuario() == id && !req.ativo()) {
-            throw new BusinessException("Voce nao pode desativar o seu proprio usuario.");
+            throw new BusinessException("Você não pode desativar a sua própria conta.");
         }
         String emailNorm = req.email().trim().toLowerCase();
         int linhas;
@@ -124,7 +124,7 @@ public class UsuarioController {
             );
         }
         if (linhas == 0) {
-            throw new BusinessException("Usuario nao encontrado.", HttpStatus.NOT_FOUND);
+            throw new BusinessException("Usuário não encontrado.", HttpStatus.NOT_FOUND);
         }
         return new UsuarioResumo(id, req.nome().trim(), emailNorm, req.perfil(), req.ativo());
     }
@@ -136,11 +136,11 @@ public class UsuarioController {
             @AuthenticationPrincipal AuthenticatedUser logado
     ) {
         if (logado.idUsuario() == id && !req.ativo()) {
-            throw new BusinessException("Voce nao pode desativar o seu proprio usuario.");
+            throw new BusinessException("Você não pode desativar a sua própria conta.");
         }
         int linhas = jdbc.update("UPDATE usuario SET ativo = ? WHERE id_usuario = ?", req.ativo() ? 1 : 0, id);
         if (linhas == 0) {
-            throw new BusinessException("Usuario nao encontrado.", HttpStatus.NOT_FOUND);
+            throw new BusinessException("Usuário não encontrado.", HttpStatus.NOT_FOUND);
         }
         return Map.of("idUsuario", id, "ativo", req.ativo());
     }

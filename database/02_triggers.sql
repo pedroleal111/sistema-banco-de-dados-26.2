@@ -1,8 +1,3 @@
--- ============================================================================
--- Sistema de Gerenciamento de Empréstimo de Equipamentos (UEMA)
--- Script 02: Triggers de Integridade e Regras de Negócio no SGBD
--- ============================================================================
-
 SET NAMES utf8mb4;
 USE `gerenciamento_equipamentos`;
 
@@ -13,37 +8,27 @@ DROP TRIGGER IF EXISTS `trg_historico_before_delete`;
 
 DELIMITER $$
 
--- ----------------------------------------------------------------------------
--- Trigger 1: Controle rígido do status do equipamento (RF 07 e RF 10)
--- * RF 07: Um equipamento só pode ser enviado para manutenção ou inativado se
---   NÃO estiver reservado nem emprestado.
--- * RF 10: As transições envolvendo RESERVADO e EMPRESTADO devem ocorrer
---   exclusivamente pelo fluxo transacional de empréstimo (@fluxo_emprestimo = 1).
--- ----------------------------------------------------------------------------
+-- Protege mudanças de status do equipamento fora do fluxo de empréstimo
 CREATE TRIGGER `trg_equipamento_before_update`
 BEFORE UPDATE ON `equipamento`
 FOR EACH ROW
 BEGIN
-  -- RF 07: Bloqueia envio para manutenção ou inativação quando em uso/reservado
   IF OLD.status IN ('RESERVADO', 'EMPRESTADO')
      AND NEW.status IN ('MANUTENCAO', 'INATIVO') THEN
     SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'RF07: Equipamento reservado ou emprestado nao pode ser colocado em manutencao nem inativado.';
+      SET MESSAGE_TEXT = 'Equipamento reservado ou emprestado não pode ir para manutenção nem ser inativado.';
   END IF;
 
-  -- RF 10: Impede alteração manual direta para/de RESERVADO ou EMPRESTADO fora das procedures
   IF IFNULL(@fluxo_emprestimo, 0) <> 1 AND OLD.status <> NEW.status THEN
     IF NEW.status IN ('RESERVADO', 'EMPRESTADO')
        OR OLD.status IN ('RESERVADO', 'EMPRESTADO') THEN
       SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'RF10: Os status RESERVADO e EMPRESTADO sao alterados automaticamente pelas operacoes de emprestimo.';
+        SET MESSAGE_TEXT = 'Os status reservado e emprestado são controlados automaticamente pelos empréstimos.';
     END IF;
   END IF;
 END$$
 
--- ----------------------------------------------------------------------------
--- Trigger 2: Mensagem clara ao tentar remover equipamento já emprestado (RF 06)
--- ----------------------------------------------------------------------------
+-- Impede exclusão de unidade que já tenha histórico de empréstimo
 CREATE TRIGGER `trg_equipamento_before_delete`
 BEFORE DELETE ON `equipamento`
 FOR EACH ROW
@@ -52,7 +37,7 @@ BEGIN
 
   IF OLD.status IN ('RESERVADO', 'EMPRESTADO') THEN
     SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'RF06: Equipamento atualmente reservado ou emprestado nao pode ser removido.';
+      SET MESSAGE_TEXT = 'Equipamento reservado ou em uso não pode ser removido.';
   END IF;
 
   SELECT COUNT(*) INTO v_qtd_emprestimos
@@ -61,60 +46,50 @@ BEGIN
 
   IF v_qtd_emprestimos > 0 THEN
     SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'RF06: Um equipamento que ja foi emprestado nao pode ser removido, apenas inativado.';
+      SET MESSAGE_TEXT = 'Equipamento que já foi emprestado não pode ser removido, apenas inativado.';
   END IF;
 END$$
 
--- ----------------------------------------------------------------------------
--- Trigger 3: Máquina de estados do empréstimo (RF 08 e RF 09)
--- * Empréstimos FINALIZADOS ou CANCELADOS não podem mais mudar de status.
--- * RF 09: Um empréstimo já RETIRADO não pode ser CANCELADO (apenas FINALIZADO).
--- * RF 08 (Etapa 2): Para passar a RETIRADO, retirada e responsabilidade
---   precisam estar confirmadas.
--- * RF 08 (Etapa 3): Para passar a FINALIZADO, exige ter passado por RETIRADO
---   e possuir data/hora real de devolução.
--- ----------------------------------------------------------------------------
+-- Valida transições de status do empréstimo
 CREATE TRIGGER `trg_emprestimo_before_update`
 BEFORE UPDATE ON `emprestimo`
 FOR EACH ROW
 BEGIN
   IF OLD.status IN ('FINALIZADO', 'CANCELADO') AND NEW.status <> OLD.status THEN
     SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'RF08: Emprestimo ja encerrado (finalizado ou cancelado) nao pode ter o status alterado.';
+      SET MESSAGE_TEXT = 'Empréstimo já encerrado não pode ter o status alterado.';
   END IF;
 
   IF OLD.status = 'RETIRADO' AND NEW.status = 'CANCELADO' THEN
     SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'RF09: Um emprestimo ja retirado nao pode ser cancelado; realize a devolucao.';
+      SET MESSAGE_TEXT = 'Empréstimo já retirado não pode ser cancelado; registre a devolução.';
   END IF;
 
   IF OLD.status = 'PENDENTE' AND NEW.status = 'FINALIZADO' THEN
     SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'RF08: Um emprestimo pendente precisa ter a retirada confirmada antes da devolucao.';
+      SET MESSAGE_TEXT = 'Confirme a retirada do equipamento antes de registrar a devolução.';
   END IF;
 
   IF NEW.status = 'RETIRADO'
      AND (NEW.retirada_confirmada <> 1 OR NEW.responsabilidade_confirmada <> 1) THEN
     SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'RF08: A retirada exige confirmacao de retirada e de responsabilidade do professor.';
+      SET MESSAGE_TEXT = 'A retirada exige a confirmação de responsabilidade pelo equipamento.';
   END IF;
 
   IF NEW.status = 'FINALIZADO' AND NEW.devolucao_real IS NULL THEN
     SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'RF08: A finalizacao do emprestimo exige o registro da data e hora reais de devolucao.';
+      SET MESSAGE_TEXT = 'Informe a data e a hora de devolução para finalizar o empréstimo.';
   END IF;
 END$$
 
--- ----------------------------------------------------------------------------
--- Trigger 4: Proteção de retenção mínima de 1 ano do histórico (RF 12 e RNF 22)
--- ----------------------------------------------------------------------------
+-- Mantém os registros do histórico por pelo menos 1 ano
 CREATE TRIGGER `trg_historico_before_delete`
 BEFORE DELETE ON `historico_emprestimo`
 FOR EACH ROW
 BEGIN
   IF OLD.data_hora >= DATE_SUB(NOW(), INTERVAL 1 YEAR) THEN
     SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'RNF22: O historico de emprestimos nao pode ser apagado antes de 1 ano.';
+      SET MESSAGE_TEXT = 'Registros de histórico com menos de 1 ano não podem ser apagados.';
   END IF;
 END$$
 

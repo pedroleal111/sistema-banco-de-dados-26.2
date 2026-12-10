@@ -53,25 +53,23 @@ public class SecurityConfig {
                     res.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                     res.setContentType(MediaType.APPLICATION_JSON_VALUE);
                     res.setCharacterEncoding(StandardCharsets.UTF_8.name());
-                    res.getWriter().write("{\"erro\":\"Autenticacao necessaria ou sessao expirada.\"}");
+                    res.getWriter().write("{\"erro\":\"Sessão expirada ou usuário não autenticado.\"}");
                 })
                 .accessDeniedHandler((req, res, ex) -> {
                     res.setStatus(HttpServletResponse.SC_FORBIDDEN);
                     res.setContentType(MediaType.APPLICATION_JSON_VALUE);
                     res.setCharacterEncoding(StandardCharsets.UTF_8.name());
-                    res.getWriter().write("{\"erro\":\"RNF28: Seu perfil de usuario nao tem permissao para esta operacao.\"}");
+                    res.getWriter().write("{\"erro\":\"Você não tem permissão para realizar esta ação.\"}");
                 })
             )
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/auth/login", "/api/health").permitAll()
-                // Cadastros administrativos (escrita exclusiva do ADMINISTRADOR - Glossário & RNF 28)
                 .requestMatchers(HttpMethod.GET, "/api/usuarios/professores").hasAnyRole("ADMINISTRADOR", "RESPONSAVEL_TI")
                 .requestMatchers("/api/usuarios/**").hasRole("ADMINISTRADOR")
                 .requestMatchers(HttpMethod.POST, "/api/salas/**", "/api/disciplinas/**", "/api/tipos-equipamento/**", "/api/equipamentos/**").hasRole("ADMINISTRADOR")
                 .requestMatchers(HttpMethod.PUT, "/api/salas/**", "/api/disciplinas/**", "/api/tipos-equipamento/**", "/api/equipamentos/**").hasRole("ADMINISTRADOR")
                 .requestMatchers(HttpMethod.PATCH, "/api/salas/**", "/api/disciplinas/**", "/api/tipos-equipamento/**", "/api/equipamentos/**").hasRole("ADMINISTRADOR")
                 .requestMatchers(HttpMethod.DELETE, "/api/salas/**", "/api/disciplinas/**", "/api/tipos-equipamento/**", "/api/equipamentos/**").hasRole("ADMINISTRADOR")
-                // Relatórios gerenciais restritos a TI e Administrador (exceto disponibilidade e histórico do próprio empréstimo)
                 .requestMatchers(
                         "/api/relatorios/manutencao",
                         "/api/relatorios/ativos",

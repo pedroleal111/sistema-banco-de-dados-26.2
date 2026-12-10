@@ -37,7 +37,7 @@ export default function LoginView({ onLoginSuccess }) {
       <div className="login-card">
         <h1>Empréstimo de Equipamentos</h1>
         <p className="login-subtitle">
-          Universidade Estadual do Maranhão (UEMA) — Controle Acadêmico e Suporte de TI
+          Universidade Estadual do Maranhão — Acesso para professores e equipe de suporte
         </p>
 
         {erro && (
@@ -99,13 +99,13 @@ export default function LoginView({ onLoginSuccess }) {
             style={{ inlineSize: '100%' }}
             disabled={carregando}
           >
-            {carregando ? 'Autenticando...' : 'Entrar no Sistema'}
+            {carregando ? 'Entrando...' : 'Entrar'}
           </button>
         </form>
 
         <div className="demo-box">
           <p style={{ margin: '0 0 0.5rem', fontWeight: 600 }}>
-            Acesso rápido (contas de demonstração — senha <code>123456</code>):
+            Contas de teste rápido:
           </p>
           <div className="btn-group">
             <button
@@ -120,7 +120,7 @@ export default function LoginView({ onLoginSuccess }) {
               className="btn btn-secondary btn-sm"
               onClick={() => preencherDemo('ti@uema.br')}
             >
-              Responsável TI
+              Suporte de TI
             </button>
             <button
               type="button"

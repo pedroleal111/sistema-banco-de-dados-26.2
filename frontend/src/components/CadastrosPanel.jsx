@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { apiFetch } from '../api.js';
+import { formatarPerfil } from '../App.jsx';
 
 function renderBadgeEquipamento(status) {
   switch (status) {
@@ -8,9 +9,9 @@ function renderBadgeEquipamento(status) {
     case 'RESERVADO':
       return <span className="badge badge-warn">◷ Reservado</span>;
     case 'EMPRESTADO':
-      return <span className="badge badge-info">● Emprestado</span>;
+      return <span className="badge badge-info">● Em uso</span>;
     case 'MANUTENCAO':
-      return <span className="badge badge-warn">⚙ Em Manutenção</span>;
+      return <span className="badge badge-warn">⚙ Em manutenção</span>;
     case 'INATIVO':
       return <span className="badge badge-neutral">✕ Inativo</span>;
     default:
@@ -23,35 +24,29 @@ export default function CadastrosPanel({ usuarioLogado }) {
   const [mensagem, setMensagem] = useState('');
   const [erro, setErro] = useState('');
 
-  // Listas
   const [usuarios, setUsuarios] = useState([]);
   const [salas, setSalas] = useState([]);
   const [disciplinas, setDisciplinas] = useState([]);
   const [tipos, setTipos] = useState([]);
   const [equipamentos, setEquipamentos] = useState([]);
 
-  // Formulário Equipamento (RF 06, RF 07)
   const [eqEditId, setEqEditId] = useState(null);
   const [eqTipoId, setEqTipoId] = useState('');
   const [eqIdent, setEqIdent] = useState('');
   const [eqStatus, setEqStatus] = useState('DISPONIVEL');
 
-  // Formulário Tipo (RF 05)
   const [tipoEditId, setTipoEditId] = useState(null);
   const [tipoNome, setTipoNome] = useState('');
   const [tipoDesc, setTipoDesc] = useState('');
 
-  // Formulário Sala (RF 03)
   const [salaEditId, setSalaEditId] = useState(null);
   const [salaNome, setSalaNome] = useState('');
   const [salaAtiva, setSalaAtiva] = useState(true);
 
-  // Formulário Disciplina (RF 04)
   const [discEditId, setDiscEditId] = useState(null);
   const [discCodigo, setDiscCodigo] = useState('');
   const [discNome, setDiscNome] = useState('');
 
-  // Formulário Usuário (RF 01)
   const [usrEditId, setUsrEditId] = useState(null);
   const [usrNome, setUsrNome] = useState('');
   const [usrEmail, setUsrEmail] = useState('');
@@ -90,7 +85,6 @@ export default function CadastrosPanel({ usuarioLogado }) {
     setMensagem('');
   }
 
-  // --- Ações Equipamento ---
   async function salvarEquipamento(e) {
     e.preventDefault();
     limparAvisos();
@@ -98,10 +92,10 @@ export default function CadastrosPanel({ usuarioLogado }) {
       const payload = { idTipo: Number(eqTipoId), identificacao: eqIdent, status: eqStatus };
       if (eqEditId) {
         await apiFetch(`/api/equipamentos/${eqEditId}`, { method: 'PUT', body: JSON.stringify(payload) });
-        setMensagem('Equipamento atualizado com sucesso.');
+        setMensagem('Equipamento atualizado.');
       } else {
         await apiFetch('/api/equipamentos', { method: 'POST', body: JSON.stringify(payload) });
-        setMensagem('Unidade física cadastrada com sucesso.');
+        setMensagem('Equipamento cadastrado com sucesso.');
       }
       setEqEditId(null);
       setEqIdent('');
@@ -123,7 +117,7 @@ export default function CadastrosPanel({ usuarioLogado }) {
           status: novoStatus
         })
       });
-      setMensagem(`Unidade ${eq.identificacao} alterada para ${novoStatus}.`);
+      setMensagem(`Situação do equipamento ${eq.identificacao} atualizada.`);
       await carregarDados();
     } catch (err) {
       setErro(err.message);
@@ -141,7 +135,6 @@ export default function CadastrosPanel({ usuarioLogado }) {
     }
   }
 
-  // --- Ações Tipo ---
   async function salvarTipo(e) {
     e.preventDefault();
     limparAvisos();
@@ -149,10 +142,10 @@ export default function CadastrosPanel({ usuarioLogado }) {
       const body = JSON.stringify({ nome: tipoNome, descricao: tipoDesc });
       if (tipoEditId) {
         await apiFetch(`/api/tipos-equipamento/${tipoEditId}`, { method: 'PUT', body });
-        setMensagem('Tipo de equipamento atualizado.');
+        setMensagem('Categoria atualizada.');
       } else {
         await apiFetch('/api/tipos-equipamento', { method: 'POST', body });
-        setMensagem('Tipo de equipamento cadastrado.');
+        setMensagem('Categoria cadastrada.');
       }
       setTipoEditId(null);
       setTipoNome('');
@@ -167,14 +160,13 @@ export default function CadastrosPanel({ usuarioLogado }) {
     limparAvisos();
     try {
       await apiFetch(`/api/tipos-equipamento/${id}`, { method: 'DELETE' });
-      setMensagem('Tipo de equipamento removido.');
+      setMensagem('Categoria removida.');
       await carregarDados();
     } catch (err) {
       setErro(err.message);
     }
   }
 
-  // --- Ações Sala ---
   async function salvarSala(e) {
     e.preventDefault();
     limparAvisos();
@@ -210,7 +202,6 @@ export default function CadastrosPanel({ usuarioLogado }) {
     }
   }
 
-  // --- Ações Disciplina ---
   async function salvarDisciplina(e) {
     e.preventDefault();
     limparAvisos();
@@ -243,7 +234,6 @@ export default function CadastrosPanel({ usuarioLogado }) {
     }
   }
 
-  // --- Ações Usuário ---
   async function salvarUsuario(e) {
     e.preventDefault();
     limparAvisos();
@@ -259,7 +249,7 @@ export default function CadastrosPanel({ usuarioLogado }) {
             ativo: usrAtivo
           })
         });
-        setMensagem('Usuário atualizado.');
+        setMensagem('Dados do usuário atualizados.');
       } else {
         await apiFetch('/api/usuarios', {
           method: 'POST',
@@ -270,7 +260,7 @@ export default function CadastrosPanel({ usuarioLogado }) {
             perfil: usrPerfil
           })
         });
-        setMensagem('Usuário cadastrado com senha criptografada (BCrypt).');
+        setMensagem('Usuário cadastrado com sucesso.');
       }
       setUsrEditId(null);
       setUsrNome('');
@@ -291,7 +281,7 @@ export default function CadastrosPanel({ usuarioLogado }) {
         method: 'PATCH',
         body: JSON.stringify({ ativo: !u.ativo })
       });
-      setMensagem(`Usuário "${u.nome}" ${!u.ativo ? 'reativado' : 'desativado (histórico preservado)'}.`);
+      setMensagem(`Conta de "${u.nome}" ${!u.ativo ? 'reativada' : 'desativada'}.`);
       await carregarDados();
     } catch (err) {
       setErro(err.message);
@@ -299,17 +289,17 @@ export default function CadastrosPanel({ usuarioLogado }) {
   }
 
   const abas = [
-    { id: 'equipamentos', rotulo: 'Unidades / Equipamentos (RF 06 e 07)' },
-    { id: 'tipos', rotulo: 'Tipos de Equipamento (RF 05)' },
-    { id: 'salas', rotulo: 'Salas (RF 03)' },
-    { id: 'disciplinas', rotulo: 'Disciplinas (RF 04)' },
-    { id: 'usuarios', rotulo: 'Usuários (RF 01)' }
+    { id: 'equipamentos', rotulo: 'Equipamentos' },
+    { id: 'tipos', rotulo: 'Categorias' },
+    { id: 'salas', rotulo: 'Salas' },
+    { id: 'disciplinas', rotulo: 'Disciplinas' },
+    { id: 'usuarios', rotulo: 'Usuários' }
   ];
 
   return (
     <section className="card" aria-labelledby="cad-heading">
       <div className="card-header">
-        <h2 id="cad-heading">Cadastros Administrativos (Acesso Exclusivo Administrador — RNF 28)</h2>
+        <h2 id="cad-heading">Cadastros do Sistema</h2>
       </div>
 
       <nav className="subnav" aria-label="Categorias de cadastro">
@@ -342,13 +332,12 @@ export default function CadastrosPanel({ usuarioLogado }) {
         </div>
       )}
 
-      {/* 1. EQUIPAMENTOS */}
       {secao === 'equipamentos' && (
         <div>
           <form onSubmit={salvarEquipamento} style={{ marginBlockEnd: '1.25rem' }}>
             <div className="form-grid">
               <div className="field">
-                <label htmlFor="cad-eq-tipo">Tipo de equipamento *</label>
+                <label htmlFor="cad-eq-tipo">Categoria *</label>
                 <select
                   id="cad-eq-tipo"
                   name="idTipo"
@@ -362,7 +351,7 @@ export default function CadastrosPanel({ usuarioLogado }) {
                 </select>
               </div>
               <div className="field">
-                <label htmlFor="cad-eq-ident">Identificação / Patrimônio *</label>
+                <label htmlFor="cad-eq-ident">Código de patrimônio *</label>
                 <input
                   id="cad-eq-ident"
                   name="identificacao"
@@ -375,7 +364,7 @@ export default function CadastrosPanel({ usuarioLogado }) {
                 />
               </div>
               <div className="field">
-                <label htmlFor="cad-eq-status">Status administrativo *</label>
+                <label htmlFor="cad-eq-status">Situação inicial *</label>
                 <select
                   id="cad-eq-status"
                   name="status"
@@ -389,7 +378,7 @@ export default function CadastrosPanel({ usuarioLogado }) {
               </div>
               <div className="btn-group">
                 <button type="submit" className="btn btn-primary">
-                  {eqEditId ? 'Salvar Alterações' : 'Cadastrar Unidade'}
+                  {eqEditId ? 'Salvar Alterações' : 'Adicionar Equipamento'}
                 </button>
                 {eqEditId && (
                   <button
@@ -410,13 +399,13 @@ export default function CadastrosPanel({ usuarioLogado }) {
 
           <div tabIndex={0} role="region" aria-labelledby="cap-cad-eq" className="table-wrapper">
             <table className="data-table">
-              <caption id="cap-cad-eq">Unidades físicas cadastradas (Trigger trg_equipamento_before_update protege RF 07)</caption>
+              <caption id="cap-cad-eq">Unidades cadastradas no acervo</caption>
               <thead>
                 <tr>
                   <th>Patrimônio</th>
-                  <th>Tipo</th>
-                  <th>Status Atual</th>
-                  <th>Histórico</th>
+                  <th>Categoria</th>
+                  <th>Situação</th>
+                  <th>Uso Anterior</th>
                   <th>Ações</th>
                 </tr>
               </thead>
@@ -426,9 +415,9 @@ export default function CadastrosPanel({ usuarioLogado }) {
                   return (
                     <tr key={eq.idEquipamento}>
                       <th>{eq.identificacao}</th>
-                      <td data-label="Tipo">{eq.tipoNome}</td>
-                      <td data-label="Status">{renderBadgeEquipamento(eq.status)}</td>
-                      <td data-label="Histórico">{eq.possuiHistoricoEmprestimo ? 'Já emprestado' : 'Sem empréstimos'}</td>
+                      <td data-label="Categoria">{eq.tipoNome}</td>
+                      <td data-label="Situação">{renderBadgeEquipamento(eq.status)}</td>
+                      <td data-label="Uso Anterior">{eq.possuiHistoricoEmprestimo ? 'Já utilizado' : 'Nunca emprestado'}</td>
                       <td data-label="Ações">
                         <div className="btn-group">
                           <button
@@ -459,7 +448,7 @@ export default function CadastrosPanel({ usuarioLogado }) {
                               className="btn btn-success btn-sm"
                               onClick={() => alterarStatusRapidoEquipamento(eq, 'DISPONIVEL')}
                             >
-                              Disponibilizar
+                              Liberar uso
                             </button>
                           )}
                           {eq.status !== 'INATIVO' && (
@@ -491,13 +480,12 @@ export default function CadastrosPanel({ usuarioLogado }) {
         </div>
       )}
 
-      {/* 2. TIPOS DE EQUIPAMENTO */}
       {secao === 'tipos' && (
         <div>
           <form onSubmit={salvarTipo} style={{ marginBlockEnd: '1.25rem' }}>
             <div className="form-grid">
               <div className="field">
-                <label htmlFor="cad-tipo-nome">Nome do tipo *</label>
+                <label htmlFor="cad-tipo-nome">Nome da categoria *</label>
                 <input
                   id="cad-tipo-nome"
                   name="nome"
@@ -521,7 +509,7 @@ export default function CadastrosPanel({ usuarioLogado }) {
               </div>
               <div className="btn-group">
                 <button type="submit" className="btn btn-primary">
-                  {tipoEditId ? 'Salvar Tipo' : 'Adicionar Tipo'}
+                  {tipoEditId ? 'Salvar Categoria' : 'Adicionar Categoria'}
                 </button>
                 {tipoEditId && (
                   <button
@@ -542,10 +530,10 @@ export default function CadastrosPanel({ usuarioLogado }) {
 
           <div tabIndex={0} role="region" aria-labelledby="cap-cad-tipos" className="table-wrapper">
             <table className="data-table">
-              <caption id="cap-cad-tipos">Tipos de equipamento (RF 05 — remoção bloqueada se houver unidades)</caption>
+              <caption id="cap-cad-tipos">Categorias de equipamentos disponíveis para empréstimo</caption>
               <thead>
                 <tr>
-                  <th>Tipo</th>
+                  <th>Categoria</th>
                   <th>Descrição</th>
                   <th>Unidades</th>
                   <th>Ações</th>
@@ -587,13 +575,12 @@ export default function CadastrosPanel({ usuarioLogado }) {
         </div>
       )}
 
-      {/* 3. SALAS */}
       {secao === 'salas' && (
         <div>
           <form onSubmit={salvarSala} style={{ marginBlockEnd: '1.25rem' }}>
             <div className="form-grid">
               <div className="field">
-                <label htmlFor="cad-sala-nome">Nome da sala *</label>
+                <label htmlFor="cad-sala-nome">Nome da sala ou laboratório *</label>
                 <input
                   id="cad-sala-nome"
                   name="nome"
@@ -606,7 +593,7 @@ export default function CadastrosPanel({ usuarioLogado }) {
               </div>
               <div className="btn-group">
                 <button type="submit" className="btn btn-primary">
-                  {salaEditId ? 'Salvar Sala' : 'Cadastrar Sala'}
+                  {salaEditId ? 'Salvar Sala' : 'Adicionar Sala'}
                 </button>
                 {salaEditId && (
                   <button
@@ -626,10 +613,10 @@ export default function CadastrosPanel({ usuarioLogado }) {
 
           <div tabIndex={0} role="region" aria-labelledby="cap-cad-salas" className="table-wrapper">
             <table className="data-table">
-              <caption id="cap-cad-salas">Salas cadastradas (RF 03)</caption>
+              <caption id="cap-cad-salas">Salas de aula, laboratórios e auditórios</caption>
               <thead>
                 <tr>
-                  <th>Sala</th>
+                  <th>Local</th>
                   <th>Situação</th>
                   <th>Ações</th>
                 </tr>
@@ -671,7 +658,6 @@ export default function CadastrosPanel({ usuarioLogado }) {
         </div>
       )}
 
-      {/* 4. DISCIPLINAS */}
       {secao === 'disciplinas' && (
         <div>
           <form onSubmit={salvarDisciplina} style={{ marginBlockEnd: '1.25rem' }}>
@@ -703,7 +689,7 @@ export default function CadastrosPanel({ usuarioLogado }) {
               </div>
               <div className="btn-group">
                 <button type="submit" className="btn btn-primary">
-                  {discEditId ? 'Salvar Disciplina' : 'Cadastrar Disciplina'}
+                  {discEditId ? 'Salvar Disciplina' : 'Adicionar Disciplina'}
                 </button>
                 {discEditId && (
                   <button
@@ -724,11 +710,11 @@ export default function CadastrosPanel({ usuarioLogado }) {
 
           <div tabIndex={0} role="region" aria-labelledby="cap-cad-disc" className="table-wrapper">
             <table className="data-table">
-              <caption id="cap-cad-disc">Disciplinas cadastradas (RF 04)</caption>
+              <caption id="cap-cad-disc">Disciplinas cadastradas</caption>
               <thead>
                 <tr>
                   <th>Código</th>
-                  <th>Nome</th>
+                  <th>Disciplina</th>
                   <th>Ações</th>
                 </tr>
               </thead>
@@ -736,7 +722,7 @@ export default function CadastrosPanel({ usuarioLogado }) {
                 {disciplinas.map((d) => (
                   <tr key={d.idDisciplina}>
                     <th>{d.codigo}</th>
-                    <td data-label="Nome">{d.nome}</td>
+                    <td data-label="Disciplina">{d.nome}</td>
                     <td data-label="Ações">
                       <div className="btn-group">
                         <button
@@ -767,7 +753,6 @@ export default function CadastrosPanel({ usuarioLogado }) {
         </div>
       )}
 
-      {/* 5. USUÁRIOS */}
       {secao === 'usuarios' && (
         <div>
           <form onSubmit={salvarUsuario} style={{ marginBlockEnd: '1.25rem' }}>
@@ -800,7 +785,7 @@ export default function CadastrosPanel({ usuarioLogado }) {
               </div>
               <div className="field">
                 <label htmlFor="cad-usr-senha">
-                  {usrEditId ? 'Nova senha (opcional)' : 'Senha inicial *'}
+                  {usrEditId ? 'Nova senha, se desejar alterar' : 'Senha inicial *'}
                 </label>
                 <input
                   id="cad-usr-senha"
@@ -827,7 +812,7 @@ export default function CadastrosPanel({ usuarioLogado }) {
               </div>
               <div className="btn-group">
                 <button type="submit" className="btn btn-primary">
-                  {usrEditId ? 'Salvar Usuário' : 'Cadastrar Usuário'}
+                  {usrEditId ? 'Salvar Usuário' : 'Adicionar Usuário'}
                 </button>
                 {usrEditId && (
                   <button
@@ -850,13 +835,13 @@ export default function CadastrosPanel({ usuarioLogado }) {
 
           <div tabIndex={0} role="region" aria-labelledby="cap-cad-usr" className="table-wrapper">
             <table className="data-table">
-              <caption id="cap-cad-usr">Usuários do sistema (RF 01 — desativação bloqueia acesso mantendo histórico)</caption>
+              <caption id="cap-cad-usr">Contas de acesso cadastradas</caption>
               <thead>
                 <tr>
                   <th>Nome</th>
                   <th>E-mail</th>
                   <th>Perfil</th>
-                  <th>Situação</th>
+                  <th>Conta</th>
                   <th>Ações</th>
                 </tr>
               </thead>
@@ -865,9 +850,9 @@ export default function CadastrosPanel({ usuarioLogado }) {
                   <tr key={u.idUsuario}>
                     <th>{u.nome}</th>
                     <td data-label="E-mail">{u.email}</td>
-                    <td data-label="Perfil">{u.perfil}</td>
-                    <td data-label="Situação">
-                      {u.ativo ? <span className="badge badge-ok">✓ Ativo</span> : <span className="badge badge-neutral">Inativo</span>}
+                    <td data-label="Perfil">{formatarPerfil(u.perfil)}</td>
+                    <td data-label="Conta">
+                      {u.ativo ? <span className="badge badge-ok">✓ Ativa</span> : <span className="badge badge-neutral">Inativa</span>}
                     </td>
                     <td data-label="Ações">
                       <div className="btn-group">

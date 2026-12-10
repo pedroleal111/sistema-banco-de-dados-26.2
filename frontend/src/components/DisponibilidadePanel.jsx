@@ -36,7 +36,7 @@ export default function DisponibilidadePanel({ onSolicitarTipo }) {
       {indisponiveis.length > 0 && (
         <div className="banner banner-warn" role="status">
           <span>
-            <strong>Alerta de Indisponibilidade (RF 11):</strong> Nenhuma unidade disponível no momento para:{' '}
+            <strong>Atenção:</strong> Sem unidades disponíveis no momento para{' '}
             {indisponiveis.map((i) => i.tipoEquipamento).join(', ')}.
           </span>
         </div>
@@ -57,10 +57,13 @@ export default function DisponibilidadePanel({ onSolicitarTipo }) {
               )}
             </div>
             <div className="stat-number">
-              {item.disponiveis} <span style={{ fontSize: '0.9rem', fontWeight: 500 }}>/ {item.totalUnidades} disp.</span>
+              {item.disponiveis}{' '}
+              <span style={{ fontSize: '0.9rem', fontWeight: 500 }}>
+                de {item.totalUnidades} disponíveis
+              </span>
             </div>
             <div className="stat-meta">
-              Reservadas: {item.reservadas} · Emprestadas: {item.emprestadas} · Manutenção: {item.emManutencao}
+              Reservados: {item.reservadas} · Em uso: {item.emprestadas} · Manutenção: {item.emManutencao}
             </div>
             {onSolicitarTipo && (
               <div style={{ marginBlockStart: '0.5rem' }}>
@@ -70,7 +73,7 @@ export default function DisponibilidadePanel({ onSolicitarTipo }) {
                   disabled={item.disponiveis === 0}
                   onClick={() => onSolicitarTipo(item.idTipo)}
                 >
-                  {item.disponiveis === 0 ? 'Sem unidade livre' : 'Solicitar empréstimo'}
+                  {item.disponiveis === 0 ? 'Indisponível' : 'Solicitar empréstimo'}
                 </button>
               </div>
             )}
@@ -80,7 +83,7 @@ export default function DisponibilidadePanel({ onSolicitarTipo }) {
 
       <div className="card">
         <div className="card-header">
-          <h2 id="disp-heading">Consulta de Equipamentos Disponíveis por Tipo (RF 13 — View MySQL)</h2>
+          <h2 id="disp-heading">Disponibilidade por Categoria</h2>
           <button type="button" className="btn btn-secondary btn-sm" onClick={carregar} disabled={carregando}>
             {carregando ? 'Atualizando...' : 'Atualizar'}
           </button>
@@ -89,17 +92,17 @@ export default function DisponibilidadePanel({ onSolicitarTipo }) {
         <div tabIndex={0} role="region" aria-labelledby="caption-disp" className="table-wrapper">
           <table className="data-table">
             <caption id="caption-disp">
-              Resumo consolidado pela view vw_disponibilidade_por_tipo
+              Quantidade de equipamentos por categoria e situação atual
             </caption>
             <thead>
               <tr>
-                <th>Tipo de Equipamento</th>
+                <th>Equipamento</th>
                 <th>Total</th>
                 <th>Disponíveis</th>
-                <th>Reservadas</th>
-                <th>Emprestadas</th>
-                <th>Em Manutenção</th>
-                <th>Inativas</th>
+                <th>Reservados</th>
+                <th>Em uso</th>
+                <th>Em manutenção</th>
+                <th>Inativos</th>
                 <th>Situação</th>
               </tr>
             </thead>
@@ -109,15 +112,15 @@ export default function DisponibilidadePanel({ onSolicitarTipo }) {
                   <th>{row.tipoEquipamento}</th>
                   <td data-label="Total">{row.totalUnidades}</td>
                   <td data-label="Disponíveis"><strong>{row.disponiveis}</strong></td>
-                  <td data-label="Reservadas">{row.reservadas}</td>
-                  <td data-label="Emprestadas">{row.emprestadas}</td>
-                  <td data-label="Em Manutenção">{row.emManutencao}</td>
-                  <td data-label="Inativas">{row.inativas}</td>
+                  <td data-label="Reservados">{row.reservadas}</td>
+                  <td data-label="Em uso">{row.emprestadas}</td>
+                  <td data-label="Em manutenção">{row.emManutencao}</td>
+                  <td data-label="Inativos">{row.inativas}</td>
                   <td data-label="Situação">
                     {row.alertaIndisponibilidade ? (
-                      <span className="badge badge-danger">! Indisponível (RF 11)</span>
+                      <span className="badge badge-danger">! Indisponível</span>
                     ) : (
-                      <span className="badge badge-ok">✓ Com estoque</span>
+                      <span className="badge badge-ok">✓ Disponível</span>
                     )}
                   </td>
                 </tr>

@@ -36,7 +36,6 @@ body {
   background: var(--bg);
 }
 
-/* Acessibilidade de foco visível */
 :focus-visible {
   outline: 3px solid var(--brand-accent);
   outline-offset: 2px;
@@ -54,7 +53,7 @@ body {
   white-space: nowrap;
 }
 
-/* Cabeçalho e navegação principal */
+/* Cabeçalho e navegação */
 .topbar {
   background: var(--brand);
   color: #ffffff;
@@ -123,7 +122,7 @@ body {
   padding: 1.25rem;
 }
 
-/* Cards e painéis */
+/* Cards */
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -186,7 +185,7 @@ body {
   color: var(--text-muted);
 }
 
-/* Formulários acessíveis (Modern Web Guidance) */
+/* Formulários e botões */
 .form-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
@@ -247,7 +246,6 @@ textarea:user-invalid {
   flex: none;
 }
 
-/* Botões com área mínima de toque de 48px */
 .btn {
   font: inherit;
   font-weight: 600;
@@ -309,7 +307,6 @@ textarea:user-invalid {
   gap: 0.4rem;
 }
 
-/* Badges com texto + símbolo (não depende apenas de cor) */
 .badge {
   display: inline-flex;
   align-items: center;
@@ -327,7 +324,6 @@ textarea:user-invalid {
 .badge-danger { background: var(--danger-bg); color: var(--danger-text); }
 .badge-neutral { background: var(--neutral-bg); color: var(--neutral-text); }
 
-/* Mensagens de feedback / alertas */
 .banner {
   padding: 0.85rem 1rem;
   border-radius: 0.5rem;
@@ -357,7 +353,7 @@ textarea:user-invalid {
   border: 1px solid #fcd34d;
 }
 
-/* Tabelas Responsivas com Sticky Header e Container Queries */
+/* Tabelas responsivas */
 .table-wrapper {
   overflow: auto;
   max-inline-size: 100%;
@@ -377,7 +373,8 @@ textarea:user-invalid {
 .data-table caption {
   text-align: start;
   padding: 0.65rem 0.85rem;
-  font-weight: 700;
+  font-weight: 600;
+  color: var(--text-muted);
   background: var(--surface-alt);
   border-block-end: 1px solid var(--border);
 }
@@ -450,7 +447,7 @@ textarea:user-invalid {
   }
 }
 
-/* Native <dialog> modal (Modern Web Guidance) */
+/* Modais */
 dialog {
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -504,7 +501,7 @@ dialog::backdrop {
   background: var(--surface-alt);
 }
 
-/* Tela de Login */
+/* Login */
 .login-shell {
   min-block-size: 100dvh;
   display: flex;

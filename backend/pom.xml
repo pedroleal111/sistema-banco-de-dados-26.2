@@ -15,7 +15,7 @@
   <artifactId>gerenciamento-equipamentos-api</artifactId>
   <version>1.0.0</version>
   <name>gerenciamento-equipamentos-api</name>
-  <description>API REST focada em MySQL (Views, Triggers e Stored Procedures) para Emprestimo de Equipamentos</description>
+  <description>API do sistema de empréstimo de equipamentos</description>
 
   <properties>
     <java.version>21</java.version>

@@ -1,13 +1,3 @@
--- ============================================================================
--- Sistema de Gerenciamento de Empréstimo de Equipamentos (UEMA)
--- Script 03: Stored Procedures Transacionais e Controle de Concorrência
--- ============================================================================
--- Todas as etapas do empréstimo rodam em transações ACID com bloqueio pessimista
--- (`SELECT ... FOR UPDATE`), garantindo consistência em acessos simultâneos
--- à última unidade disponível (RNF 20 e RNF 21), atualização automática do
--- equipamento (RF 10) e gravação automática no histórico (RF 12).
--- ============================================================================
-
 SET NAMES utf8mb4;
 USE `gerenciamento_equipamentos`;
 
@@ -20,12 +10,7 @@ DROP PROCEDURE IF EXISTS `sp_relatorio_emprestimos_professor`;
 
 DELIMITER $$
 
--- ----------------------------------------------------------------------------
--- Procedure 1: Etapa 1 - Registro do Empréstimo (RF 08, RF 10, RF 11, RF 12, RNF 21)
--- Seleciona automaticamente uma unidade DISPONIVEL do tipo solicitado com
--- bloqueio de linha `FOR UPDATE`. Se dois professores tentarem reservar a
--- última unidade simultaneamente, o segundo aguarda o lock e recebe recusa limpa.
--- ----------------------------------------------------------------------------
+-- Reserva uma unidade disponível do tipo solicitado usando lock de linha (FOR UPDATE)
 CREATE PROCEDURE `sp_registrar_emprestimo`(
   IN  p_id_professor       INT,
   IN  p_id_tipo            INT,
@@ -55,12 +40,11 @@ BEGIN
 
   IF p_devolucao_prevista <= p_hora_saida THEN
     SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'RF08: O horario de devolucao prevista deve ser posterior ao horario de saida.';
+      SET MESSAGE_TEXT = 'O horário de devolução prevista deve ser posterior ao horário de saída.';
   END IF;
 
   START TRANSACTION;
 
-  -- Valida professor responsável
   SELECT `ativo` INTO v_prof_ativo
     FROM `usuario`
    WHERE `id_usuario` = p_id_professor
@@ -68,15 +52,14 @@ BEGIN
 
   IF v_prof_ativo IS NULL THEN
     SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'Usuario responsavel pelo emprestimo nao encontrado.';
+      SET MESSAGE_TEXT = 'Professor responsável não encontrado.';
   END IF;
 
   IF v_prof_ativo <> 1 THEN
     SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'RF01: Usuario desativado nao pode registrar emprestimos.';
+      SET MESSAGE_TEXT = 'Usuário desativado não pode registrar empréstimos.';
   END IF;
 
-  -- Valida operador que executa a ação
   SELECT `ativo` INTO v_oper_ativo
     FROM `usuario`
    WHERE `id_usuario` = p_id_operador
@@ -84,10 +67,9 @@ BEGIN
 
   IF v_oper_ativo IS NULL OR v_oper_ativo <> 1 THEN
     SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'RF01: Operador invalido ou desativado.';
+      SET MESSAGE_TEXT = 'Operador inválido ou desativado.';
   END IF;
 
-  -- Valida sala ativa
   SELECT `ativa` INTO v_sala_ativa
     FROM `sala`
    WHERE `id_sala` = p_id_sala
@@ -95,30 +77,27 @@ BEGIN
 
   IF v_sala_ativa IS NULL OR v_sala_ativa <> 1 THEN
     SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'RF03: A sala informada nao existe ou esta inativa.';
+      SET MESSAGE_TEXT = 'A sala selecionada não existe ou está inativa.';
   END IF;
 
-  -- Valida disciplina
   SELECT COUNT(*) INTO v_disc_existe
     FROM `disciplina`
    WHERE `id_disciplina` = p_id_disciplina;
 
   IF v_disc_existe = 0 THEN
     SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'RF04: Disciplina informada nao encontrada.';
+      SET MESSAGE_TEXT = 'Disciplina não encontrada.';
   END IF;
 
-  -- Valida tipo de equipamento
   SELECT COUNT(*) INTO v_tipo_existe
     FROM `tipo_equipamento`
    WHERE `id_tipo` = p_id_tipo;
 
   IF v_tipo_existe = 0 THEN
     SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'RF05: Tipo de equipamento informado nao encontrado.';
+      SET MESSAGE_TEXT = 'Tipo de equipamento não encontrado.';
   END IF;
 
-  -- RNF 21: Bloqueio pessimista (FOR UPDATE) na unidade disponível do tipo solicitado
   SELECT `id_equipamento` INTO v_id_equip
     FROM `equipamento`
    WHERE `id_tipo` = p_id_tipo
@@ -129,10 +108,9 @@ BEGIN
 
   IF v_id_equip IS NULL THEN
     SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'RF11: Indisponibilidade — nao ha nenhuma unidade disponivel para o tipo de equipamento solicitado.';
+      SET MESSAGE_TEXT = 'Não há nenhuma unidade disponível para o tipo de equipamento escolhido.';
   END IF;
 
-  -- Insere o empréstimo como PENDENTE
   INSERT INTO `emprestimo` (
     `id_usuario`,
     `id_equipamento`,
@@ -160,23 +138,18 @@ BEGIN
   SET p_id_emprestimo = LAST_INSERT_ID();
   SET p_id_equipamento = v_id_equip;
 
-  -- RF 10: Atualiza automaticamente o equipamento para RESERVADO
   SET @fluxo_emprestimo = 1;
   UPDATE `equipamento`
      SET `status` = 'RESERVADO'
    WHERE `id_equipamento` = v_id_equip;
   SET @fluxo_emprestimo = NULL;
 
-  -- RF 12: Registra operação automaticamente no histórico
   INSERT INTO `historico_emprestimo` (`id_emprestimo`, `id_usuario`, `operacao`, `data_hora`)
   VALUES (p_id_emprestimo, p_id_operador, 'REGISTRO', NOW());
 
   COMMIT;
 END$$
 
--- ----------------------------------------------------------------------------
--- Procedure 2: Etapa 2 - Retirada do Equipamento (RF 08, RF 10, RF 12)
--- ----------------------------------------------------------------------------
 CREATE PROCEDURE `sp_confirmar_retirada`(
   IN p_id_emprestimo              INT,
   IN p_confirmar_responsabilidade TINYINT(1),
@@ -195,7 +168,7 @@ BEGIN
 
   IF IFNULL(p_confirmar_responsabilidade, 0) <> 1 THEN
     SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'RF08: E obrigatorio confirmar a responsabilidade pelo equipamento no ato da retirada.';
+      SET MESSAGE_TEXT = 'É necessário confirmar a responsabilidade pelo equipamento na retirada.';
   END IF;
 
   START TRANSACTION;
@@ -208,12 +181,12 @@ BEGIN
 
   IF v_status_emp IS NULL THEN
     SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'Emprestimo nao encontrado.';
+      SET MESSAGE_TEXT = 'Empréstimo não encontrado.';
   END IF;
 
   IF v_status_emp <> 'PENDENTE' THEN
     SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'RF08: Apenas emprestimos com status PENDENTE podem ser retirados.';
+      SET MESSAGE_TEXT = 'Apenas empréstimos pendentes podem ser retirados.';
   END IF;
 
   UPDATE `emprestimo`
@@ -222,23 +195,18 @@ BEGIN
          `status` = 'RETIRADO'
    WHERE `id_emprestimo` = p_id_emprestimo;
 
-  -- RF 10: Equipamento passa automaticamente para EMPRESTADO
   SET @fluxo_emprestimo = 1;
   UPDATE `equipamento`
      SET `status` = 'EMPRESTADO'
    WHERE `id_equipamento` = v_id_equip;
   SET @fluxo_emprestimo = NULL;
 
-  -- RF 12: Registra operação no histórico
   INSERT INTO `historico_emprestimo` (`id_emprestimo`, `id_usuario`, `operacao`, `data_hora`)
   VALUES (p_id_emprestimo, p_id_operador, 'RETIRADA', NOW());
 
   COMMIT;
 END$$
 
--- ----------------------------------------------------------------------------
--- Procedure 3: Etapa 3 - Devolução do Equipamento (RF 08, RF 10, RF 12)
--- ----------------------------------------------------------------------------
 CREATE PROCEDURE `sp_registrar_devolucao`(
   IN p_id_emprestimo INT,
   IN p_id_operador   INT
@@ -265,12 +233,12 @@ BEGIN
 
   IF v_status_emp IS NULL THEN
     SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'Emprestimo nao encontrado.';
+      SET MESSAGE_TEXT = 'Empréstimo não encontrado.';
   END IF;
 
   IF v_status_emp <> 'RETIRADO' THEN
     SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'RF08: Apenas emprestimos com status RETIRADO podem registrar devolucao.';
+      SET MESSAGE_TEXT = 'Apenas empréstimos em uso podem ser devolvidos.';
   END IF;
 
   SET v_agora = NOW();
@@ -280,23 +248,18 @@ BEGIN
          `status` = 'FINALIZADO'
    WHERE `id_emprestimo` = p_id_emprestimo;
 
-  -- RF 10: Equipamento volta automaticamente para DISPONIVEL
   SET @fluxo_emprestimo = 1;
   UPDATE `equipamento`
      SET `status` = 'DISPONIVEL'
    WHERE `id_equipamento` = v_id_equip;
   SET @fluxo_emprestimo = NULL;
 
-  -- RF 12: Registra operação no histórico
   INSERT INTO `historico_emprestimo` (`id_emprestimo`, `id_usuario`, `operacao`, `data_hora`)
   VALUES (p_id_emprestimo, p_id_operador, 'DEVOLUCAO', v_agora);
 
   COMMIT;
 END$$
 
--- ----------------------------------------------------------------------------
--- Procedure 4: Cancelamento antes da retirada (RF 09, RF 10, RF 12)
--- ----------------------------------------------------------------------------
 CREATE PROCEDURE `sp_cancelar_emprestimo`(
   IN p_id_emprestimo INT,
   IN p_id_operador   INT
@@ -322,40 +285,35 @@ BEGIN
 
   IF v_status_emp IS NULL THEN
     SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'Emprestimo nao encontrado.';
+      SET MESSAGE_TEXT = 'Empréstimo não encontrado.';
   END IF;
 
   IF v_status_emp = 'RETIRADO' THEN
     SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'RF09: Um emprestimo ja retirado nao pode ser cancelado; o encerramento deve ser feito pela devolucao.';
+      SET MESSAGE_TEXT = 'Empréstimo já retirado não pode ser cancelado; registre a devolução.';
   END IF;
 
   IF v_status_emp <> 'PENDENTE' THEN
     SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'RF09: Apenas emprestimos pendentes (nao retirados) podem ser cancelados.';
+      SET MESSAGE_TEXT = 'Apenas empréstimos pendentes podem ser cancelados.';
   END IF;
 
   UPDATE `emprestimo`
      SET `status` = 'CANCELADO'
    WHERE `id_emprestimo` = p_id_emprestimo;
 
-  -- RF 09 / RF 10: Equipamento reservado volta a ficar DISPONIVEL
   SET @fluxo_emprestimo = 1;
   UPDATE `equipamento`
      SET `status` = 'DISPONIVEL'
    WHERE `id_equipamento` = v_id_equip;
   SET @fluxo_emprestimo = NULL;
 
-  -- RF 12: Registra operação no histórico
   INSERT INTO `historico_emprestimo` (`id_emprestimo`, `id_usuario`, `operacao`, `data_hora`)
   VALUES (p_id_emprestimo, p_id_operador, 'CANCELAMENTO', NOW());
 
   COMMIT;
 END$$
 
--- ----------------------------------------------------------------------------
--- Procedure 5: Relatório de empréstimos por período (RF 17)
--- ----------------------------------------------------------------------------
 CREATE PROCEDURE `sp_relatorio_emprestimos_periodo`(
   IN p_data_inicio DATE,
   IN p_data_fim    DATE
@@ -393,11 +351,6 @@ BEGIN
   ORDER BY e.data_emprestimo DESC, e.hora_saida DESC, e.id_emprestimo DESC;
 END$$
 
--- ----------------------------------------------------------------------------
--- Procedure 6: Relatório de empréstimos por professor em um período (RF 18)
--- Exibe, para cada professor no período, a quantidade de empréstimos realizados
--- e a quantidade de devoluções feitas após o horário previsto.
--- ----------------------------------------------------------------------------
 CREATE PROCEDURE `sp_relatorio_emprestimos_professor`(
   IN p_data_inicio DATE,
   IN p_data_fim    DATE

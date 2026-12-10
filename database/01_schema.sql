@@ -1,9 +1,3 @@
--- ============================================================================
--- Sistema de Gerenciamento de Empréstimo de Equipamentos (UEMA)
--- Script 01: Criação do Esquema, Tabelas, Restrições e Índices (DDL)
--- Banco de Dados: MySQL 8.0+ (Engine InnoDB / Transacional ACID)
--- ============================================================================
-
 SET NAMES utf8mb4;
 
 DROP SCHEMA IF EXISTS `gerenciamento_equipamentos`;
@@ -13,10 +7,6 @@ CREATE SCHEMA `gerenciamento_equipamentos`
 
 USE `gerenciamento_equipamentos`;
 
--- ----------------------------------------------------------------------------
--- 1. USUARIO (RF 01, RF 02, RNF 27, RNF 28)
--- Exclusão lógica via coluna `ativo` para preservar histórico (RF 01, RNF 22).
--- ----------------------------------------------------------------------------
 CREATE TABLE `usuario` (
   `id_usuario` INT NOT NULL AUTO_INCREMENT,
   `nome` VARCHAR(120) NOT NULL,
@@ -29,10 +19,6 @@ CREATE TABLE `usuario` (
   INDEX `idx_usuario_perfil_ativo` (`perfil`, `ativo`)
 ) ENGINE = InnoDB;
 
--- ----------------------------------------------------------------------------
--- 2. SALA (RF 03)
--- Exclusão lógica via coluna `ativa`.
--- ----------------------------------------------------------------------------
 CREATE TABLE `sala` (
   `id_sala` INT NOT NULL AUTO_INCREMENT,
   `nome` VARCHAR(60) NOT NULL,
@@ -41,9 +27,6 @@ CREATE TABLE `sala` (
   UNIQUE INDEX `uq_sala_nome` (`nome`)
 ) ENGINE = InnoDB;
 
--- ----------------------------------------------------------------------------
--- 3. DISCIPLINA (RF 04)
--- ----------------------------------------------------------------------------
 CREATE TABLE `disciplina` (
   `id_disciplina` INT NOT NULL AUTO_INCREMENT,
   `nome` VARCHAR(120) NOT NULL,
@@ -52,10 +35,6 @@ CREATE TABLE `disciplina` (
   UNIQUE INDEX `uq_disciplina_codigo` (`codigo`)
 ) ENGINE = InnoDB;
 
--- ----------------------------------------------------------------------------
--- 4. TIPO_EQUIPAMENTO (RF 05)
--- Categorias de equipamentos (ex.: Datashow, Notebook).
--- ----------------------------------------------------------------------------
 CREATE TABLE `tipo_equipamento` (
   `id_tipo` INT NOT NULL AUTO_INCREMENT,
   `nome` VARCHAR(60) NOT NULL,
@@ -64,13 +43,7 @@ CREATE TABLE `tipo_equipamento` (
   UNIQUE INDEX `uq_tipo_equipamento_nome` (`nome`)
 ) ENGINE = InnoDB;
 
--- ----------------------------------------------------------------------------
--- 5. EQUIPAMENTO (RF 06, RF 07, RF 10)
--- Cada linha representa uma unidade física (ex.: número de patrimônio).
--- `ON DELETE RESTRICT` impede remover tipo com equipamentos cadastrados (RF 05).
--- Índice composto `(id_tipo, status)` acelera seleção com lock `FOR UPDATE`
--- (RNF 21) e relatórios de disponibilidade/manutenção (RF 13, RF 14, RNF 23).
--- ----------------------------------------------------------------------------
+-- Cada registro representa uma unidade física (ex.: patrimônio)
 CREATE TABLE `equipamento` (
   `id_equipamento` INT NOT NULL AUTO_INCREMENT,
   `id_tipo` INT NOT NULL,
@@ -88,11 +61,6 @@ CREATE TABLE `equipamento` (
     ON UPDATE CASCADE
 ) ENGINE = InnoDB;
 
--- ----------------------------------------------------------------------------
--- 6. EMPRESTIMO (RF 08, RF 09, RF 15-18, RNF 20-25)
--- `ON DELETE RESTRICT` impede remover equipamento já emprestado (RF 06)
--- e preserva vínculos com usuário, disciplina e sala.
--- ----------------------------------------------------------------------------
 CREATE TABLE `emprestimo` (
   `id_emprestimo` INT NOT NULL AUTO_INCREMENT,
   `id_usuario` INT NOT NULL,
@@ -138,12 +106,6 @@ CREATE TABLE `emprestimo` (
     ON UPDATE CASCADE
 ) ENGINE = InnoDB;
 
--- ----------------------------------------------------------------------------
--- 7. HISTORICO_EMPRESTIMO (RF 12, RF 19, RNF 22)
--- Registra cada operação (REGISTRO, RETIRADA, DEVOLUCAO, CANCELAMENTO) com
--- data/hora e o usuário operador que a executou.
--- `ON DELETE RESTRICT` protege o histórico contra exclusão acidental.
--- ----------------------------------------------------------------------------
 CREATE TABLE `historico_emprestimo` (
   `id_historico` INT NOT NULL AUTO_INCREMENT,
   `id_emprestimo` INT NOT NULL,

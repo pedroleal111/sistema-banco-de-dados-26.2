@@ -59,7 +59,7 @@ public class EmprestimoController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Map<String, Object> registrarEtapa1(
+    public Map<String, Object> registrar(
             @Valid @RequestBody SolicitarEmprestimoReq req,
             @AuthenticationPrincipal AuthenticatedUser operador
     ) {
@@ -89,7 +89,7 @@ public class EmprestimoController {
     }
 
     @PostMapping("/{id}/retirada")
-    public Map<String, Object> confirmarRetiradaEtapa2(
+    public Map<String, Object> confirmarRetirada(
             @PathVariable int id,
             @RequestBody ConfirmarRetiradaReq req,
             @AuthenticationPrincipal AuthenticatedUser operador
@@ -109,7 +109,7 @@ public class EmprestimoController {
     }
 
     @PostMapping("/{id}/devolucao")
-    public Map<String, Object> registrarDevolucaoEtapa3(
+    public Map<String, Object> registrarDevolucao(
             @PathVariable int id,
             @AuthenticationPrincipal AuthenticatedUser operador
     ) {
@@ -127,7 +127,7 @@ public class EmprestimoController {
     }
 
     @PostMapping("/{id}/cancelamento")
-    public Map<String, Object> cancelarAntesDaRetirada(
+    public Map<String, Object> cancelar(
             @PathVariable int id,
             @AuthenticationPrincipal AuthenticatedUser operador
     ) {
@@ -177,10 +177,10 @@ public class EmprestimoController {
                 idEmprestimo
         );
         if (donos.isEmpty()) {
-            throw new BusinessException("Emprestimo nao encontrado.", HttpStatus.NOT_FOUND);
+            throw new BusinessException("Empréstimo não encontrado.", HttpStatus.NOT_FOUND);
         }
         if (operador.isProfessor() && donos.get(0) != operador.idUsuario()) {
-            throw new BusinessException("RNF28: Voce so pode operar ou consultar seus proprios emprestimos.", HttpStatus.FORBIDDEN);
+            throw new BusinessException("Você só pode gerenciar ou consultar os seus próprios empréstimos.", HttpStatus.FORBIDDEN);
         }
     }
 
@@ -191,7 +191,7 @@ public class EmprestimoController {
                 id
         );
         if (rows.isEmpty()) {
-            throw new BusinessException("Emprestimo nao localizado apos operacao.", HttpStatus.NOT_FOUND);
+            throw new BusinessException("Empréstimo não localizado após a operação.", HttpStatus.NOT_FOUND);
         }
         return rows.get(0);
     }

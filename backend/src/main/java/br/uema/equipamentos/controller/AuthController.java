@@ -64,7 +64,7 @@ public class AuthController {
         }
 
         if (!reg.ativo()) {
-            throw new BusinessException("RF01: Conta desativada. Procure o administrador.", HttpStatus.FORBIDDEN);
+            throw new BusinessException("Esta conta está desativada. Procure a administração.", HttpStatus.FORBIDDEN);
         }
 
         AuthenticatedUser principal = new AuthenticatedUser(reg.id(), reg.nome(), reg.email(), reg.perfil());

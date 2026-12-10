@@ -1,7 +1,3 @@
-# ============================================================================
-# Script para instalar dependências e iniciar o Frontend React + Vite
-# ============================================================================
-
 param(
     [switch]$BuildOnly,
     [switch]$InstallOnly
@@ -14,7 +10,7 @@ $FrontendDir = Join-Path $ProjectRoot "frontend"
 Push-Location $FrontendDir
 try {
     if (-not (Test-Path (Join-Path $FrontendDir "node_modules"))) {
-        Write-Host "Instalando dependências do frontend (npm install) ..." -ForegroundColor Cyan
+        Write-Host "Instalando pacotes do frontend ..." -ForegroundColor Cyan
         & npm.cmd install
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     }
@@ -28,7 +24,7 @@ try {
     if ($BuildOnly) {
         & npm.cmd run build
     } else {
-        Write-Host "Iniciando Frontend em http://localhost:5173 ..." -ForegroundColor Green
+        Write-Host "Iniciando frontend em http://localhost:5173 ..." -ForegroundColor Green
         & npm.cmd run dev
     }
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

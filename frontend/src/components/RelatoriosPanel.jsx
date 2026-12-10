@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { apiFetch } from '../api.js';
+import { formatarPerfil } from '../App.jsx';
 import { renderStatusEmprestimo } from './EmprestimosPanel.jsx';
 
 function isoDataOffset(diasOffset) {
@@ -7,6 +8,14 @@ function isoDataOffset(diasOffset) {
   d.setDate(d.getDate() + diasOffset);
   const off = d.getTimezoneOffset();
   return new Date(d.getTime() - off * 60000).toISOString().slice(0, 10);
+}
+
+function formatarOperacao(op) {
+  if (op === 'REGISTRO') return 'Solicitação';
+  if (op === 'RETIRADA') return 'Retirada';
+  if (op === 'DEVOLUCAO') return 'Devolução';
+  if (op === 'CANCELAMENTO') return 'Cancelamento';
+  return op;
 }
 
 export default function RelatoriosPanel() {
@@ -53,19 +62,19 @@ export default function RelatoriosPanel() {
   }, [relatorioAtivo]);
 
   const opcoes = [
-    { id: 'ativos', rotulo: 'RF 15 · Empréstimos Ativos' },
-    { id: 'atrasados', rotulo: 'RF 16 · Empréstimos Atrasados' },
-    { id: 'periodo', rotulo: 'RF 17 · Por Período' },
-    { id: 'professor', rotulo: 'RF 18 · Por Professor' },
-    { id: 'manutencao', rotulo: 'RF 14 · Em Manutenção' },
-    { id: 'disponibilidade', rotulo: 'RF 13 · Disponibilidade' },
-    { id: 'historico', rotulo: 'RF 19 · Histórico por Nº' }
+    { id: 'ativos', rotulo: 'Empréstimos Ativos' },
+    { id: 'atrasados', rotulo: 'Em Atraso' },
+    { id: 'periodo', rotulo: 'Por Período' },
+    { id: 'professor', rotulo: 'Por Professor' },
+    { id: 'manutencao', rotulo: 'Em Manutenção' },
+    { id: 'disponibilidade', rotulo: 'Disponibilidade' },
+    { id: 'historico', rotulo: 'Histórico por Nº' }
   ];
 
   return (
     <section className="card" aria-labelledby="rel-heading">
       <div className="card-header">
-        <h2 id="rel-heading">Relatórios e Consultas Gerenciais (Seção B2 — Views &amp; Procedures MySQL)</h2>
+        <h2 id="rel-heading">Relatórios e Consultas</h2>
       </div>
 
       <nav className="subnav" aria-label="Seleção de relatório">
@@ -117,7 +126,7 @@ export default function RelatoriosPanel() {
               </div>
               <div>
                 <button type="submit" className="btn btn-primary" disabled={carregando}>
-                  Filtrar Período
+                  Buscar
                 </button>
               </div>
             </div>
@@ -151,7 +160,7 @@ export default function RelatoriosPanel() {
               </div>
               <div>
                 <button type="submit" className="btn btn-primary" disabled={carregando}>
-                  Consultar Histórico
+                  Consultar
                 </button>
               </div>
             </div>
@@ -168,7 +177,7 @@ export default function RelatoriosPanel() {
       {relatorioAtivo === 'ativos' && (
         <div tabIndex={0} role="region" aria-labelledby="cap-r15" className="table-wrapper">
           <table className="data-table">
-            <caption id="cap-r15">RF 15 — Empréstimos ativos (view vw_emprestimos_ativos)</caption>
+            <caption id="cap-r15">Empréstimos reservados ou em andamento</caption>
             <thead>
               <tr>
                 <th>Nº</th>
@@ -178,8 +187,8 @@ export default function RelatoriosPanel() {
                 <th>Sala</th>
                 <th>Disciplina</th>
                 <th>Saída</th>
-                <th>Dev. Prevista</th>
-                <th>Status</th>
+                <th>Devolução Prevista</th>
+                <th>Situação</th>
               </tr>
             </thead>
             <tbody>
@@ -192,8 +201,8 @@ export default function RelatoriosPanel() {
                   <td data-label="Sala">{r.sala}</td>
                   <td data-label="Disciplina">{r.disciplinaCodigo} — {r.disciplina}</td>
                   <td data-label="Saída">{r.horaSaida?.slice(0, 5)}</td>
-                  <td data-label="Dev. Prevista">{r.devolucaoPrevista?.slice(0, 5)}</td>
-                  <td data-label="Status">{renderStatusEmprestimo(r.status, r.atrasado)}</td>
+                  <td data-label="Devolução Prevista">{r.devolucaoPrevista?.slice(0, 5)}</td>
+                  <td data-label="Situação">{renderStatusEmprestimo(r.status, r.atrasado)}</td>
                 </tr>
               ))}
               {!carregando && dados.length === 0 && (
@@ -207,7 +216,7 @@ export default function RelatoriosPanel() {
       {relatorioAtivo === 'atrasados' && (
         <div tabIndex={0} role="region" aria-labelledby="cap-r16" className="table-wrapper">
           <table className="data-table">
-            <caption id="cap-r16">RF 16 — Empréstimos retirados e em atraso (view vw_emprestimos_atrasados)</caption>
+            <caption id="cap-r16">Equipamentos retirados com horário de devolução ultrapassado</caption>
             <thead>
               <tr>
                 <th>Nº</th>
@@ -216,8 +225,8 @@ export default function RelatoriosPanel() {
                 <th>Equipamento</th>
                 <th>Sala</th>
                 <th>Disciplina</th>
-                <th>Dev. Prevista</th>
-                <th>Atraso</th>
+                <th>Devolução Prevista</th>
+                <th>Tempo de Atraso</th>
               </tr>
             </thead>
             <tbody>
@@ -229,14 +238,14 @@ export default function RelatoriosPanel() {
                   <td data-label="Equipamento">{r.equipamento}</td>
                   <td data-label="Sala">{r.sala}</td>
                   <td data-label="Disciplina">{r.disciplinaCodigo} — {r.disciplina}</td>
-                  <td data-label="Dev. Prevista">{r.devolucaoPrevista?.slice(0, 5)}</td>
-                  <td data-label="Atraso">
+                  <td data-label="Devolução Prevista">{r.devolucaoPrevista?.slice(0, 5)}</td>
+                  <td data-label="Tempo de Atraso">
                     <span className="badge badge-danger">! {r.minutosAtraso} min</span>
                   </td>
                 </tr>
               ))}
               {!carregando && dados.length === 0 && (
-                <tr><td colSpan={8}>Nenhum empréstimo atrasado!</td></tr>
+                <tr><td colSpan={8}>Nenhum equipamento em atraso no momento.</td></tr>
               )}
             </tbody>
           </table>
@@ -246,7 +255,7 @@ export default function RelatoriosPanel() {
       {relatorioAtivo === 'periodo' && (
         <div tabIndex={0} role="region" aria-labelledby="cap-r17" className="table-wrapper">
           <table className="data-table">
-            <caption id="cap-r17">RF 17 — Empréstimos no período (procedure sp_relatorio_emprestimos_periodo)</caption>
+            <caption id="cap-r17">Empréstimos realizados no período selecionado</caption>
             <thead>
               <tr>
                 <th>Nº</th>
@@ -256,8 +265,8 @@ export default function RelatoriosPanel() {
                 <th>Disciplina</th>
                 <th>Sala</th>
                 <th>Saída</th>
-                <th>Dev. Prevista</th>
-                <th>Dev. Real</th>
+                <th>Prevista</th>
+                <th>Devolução Real</th>
                 <th>Situação</th>
               </tr>
             </thead>
@@ -271,13 +280,13 @@ export default function RelatoriosPanel() {
                   <td data-label="Disciplina">{r.disciplinaCodigo} — {r.disciplina}</td>
                   <td data-label="Sala">{r.sala}</td>
                   <td data-label="Saída">{r.horaSaida?.slice(0, 5)}</td>
-                  <td data-label="Dev. Prevista">{r.devolucaoPrevista?.slice(0, 5)}</td>
-                  <td data-label="Dev. Real">{r.devolucaoReal ? r.devolucaoReal.replace('T', ' ').slice(0, 16) : '—'}</td>
+                  <td data-label="Prevista">{r.devolucaoPrevista?.slice(0, 5)}</td>
+                  <td data-label="Devolução Real">{r.devolucaoReal ? r.devolucaoReal.replace('T', ' ').slice(0, 16) : '—'}</td>
                   <td data-label="Situação">{renderStatusEmprestimo(r.situacao, r.emAtraso)}</td>
                 </tr>
               ))}
               {!carregando && dados.length === 0 && (
-                <tr><td colSpan={10}>Nenhum empréstimo encontrado no período selecionado.</td></tr>
+                <tr><td colSpan={10}>Nenhum empréstimo encontrado neste período.</td></tr>
               )}
             </tbody>
           </table>
@@ -287,15 +296,15 @@ export default function RelatoriosPanel() {
       {relatorioAtivo === 'professor' && (
         <div tabIndex={0} role="region" aria-labelledby="cap-r18" className="table-wrapper">
           <table className="data-table">
-            <caption id="cap-r18">RF 18 — Empréstimos e devoluções com atraso por professor (procedure sp_relatorio_emprestimos_professor)</caption>
+            <caption id="cap-r18">Quantidade de empréstimos e devoluções fora do horário por professor</caption>
             <thead>
               <tr>
                 <th>Professor</th>
                 <th>E-mail</th>
-                <th>Situação Conta</th>
-                <th>Empréstimos Realizados</th>
-                <th>Devoluções Após Previsto</th>
-                <th>Atrasos em Aberto</th>
+                <th>Conta</th>
+                <th>Empréstimos</th>
+                <th>Devolvidos com Atraso</th>
+                <th>Em Atraso Agora</th>
                 <th>Cancelados</th>
               </tr>
             </thead>
@@ -304,18 +313,18 @@ export default function RelatoriosPanel() {
                 <tr key={r.idProfessor}>
                   <th>{r.professor}</th>
                   <td data-label="E-mail">{r.email}</td>
-                  <td data-label="Situação">
-                    {r.ativo ? <span className="badge badge-ok">✓ Ativo</span> : <span className="badge badge-neutral">Inativo</span>}
+                  <td data-label="Conta">
+                    {r.ativo ? <span className="badge badge-ok">✓ Ativa</span> : <span className="badge badge-neutral">Inativa</span>}
                   </td>
                   <td data-label="Empréstimos"><strong>{r.quantidadeEmprestimos}</strong></td>
-                  <td data-label="Devoluções Após Previsto">
+                  <td data-label="Devolvidos com Atraso">
                     {r.devolucoesAposPrevisto > 0 ? (
                       <span className="badge badge-warn">! {r.devolucoesAposPrevisto}</span>
                     ) : (
                       0
                     )}
                   </td>
-                  <td data-label="Atrasos em Aberto">
+                  <td data-label="Em Atraso Agora">
                     {r.atrasosEmAberto > 0 ? (
                       <span className="badge badge-danger">! {r.atrasosEmAberto}</span>
                     ) : (
@@ -336,12 +345,12 @@ export default function RelatoriosPanel() {
       {relatorioAtivo === 'manutencao' && (
         <div tabIndex={0} role="region" aria-labelledby="cap-r14" className="table-wrapper">
           <table className="data-table">
-            <caption id="cap-r14">RF 14 — Equipamentos atualmente em manutenção (view vw_equipamentos_manutencao)</caption>
+            <caption id="cap-r14">Unidades atualmente fora de uso para manutenção</caption>
             <thead>
               <tr>
-                <th>Patrimônio / Identificação</th>
+                <th>Patrimônio</th>
                 <th>Tipo de Equipamento</th>
-                <th>Status</th>
+                <th>Situação</th>
               </tr>
             </thead>
             <tbody>
@@ -349,7 +358,7 @@ export default function RelatoriosPanel() {
                 <tr key={r.idEquipamento}>
                   <th>{r.identificacao}</th>
                   <td data-label="Tipo">{r.tipoEquipamento}</td>
-                  <td data-label="Status"><span className="badge badge-warn">⚙ Em Manutenção</span></td>
+                  <td data-label="Situação"><span className="badge badge-warn">⚙ Em manutenção</span></td>
                 </tr>
               ))}
               {!carregando && dados.length === 0 && (
@@ -363,16 +372,16 @@ export default function RelatoriosPanel() {
       {relatorioAtivo === 'disponibilidade' && (
         <div tabIndex={0} role="region" aria-labelledby="cap-r13" className="table-wrapper">
           <table className="data-table">
-            <caption id="cap-r13">RF 13 — Quantitativo por tipo de equipamento (view vw_disponibilidade_por_tipo)</caption>
+            <caption id="cap-r13">Resumo do acervo por categoria de equipamento</caption>
             <thead>
               <tr>
-                <th>Tipo</th>
+                <th>Equipamento</th>
                 <th>Total</th>
                 <th>Disponíveis</th>
-                <th>Reservadas</th>
-                <th>Emprestadas</th>
-                <th>Em Manutenção</th>
-                <th>Inativas</th>
+                <th>Reservados</th>
+                <th>Em uso</th>
+                <th>Em manutenção</th>
+                <th>Inativos</th>
               </tr>
             </thead>
             <tbody>
@@ -381,10 +390,10 @@ export default function RelatoriosPanel() {
                   <th>{r.tipoEquipamento}</th>
                   <td data-label="Total">{r.totalUnidades}</td>
                   <td data-label="Disponíveis"><strong>{r.disponiveis}</strong></td>
-                  <td data-label="Reservadas">{r.reservadas}</td>
-                  <td data-label="Emprestadas">{r.emprestadas}</td>
-                  <td data-label="Em Manutenção">{r.emManutencao}</td>
-                  <td data-label="Inativas">{r.inativas}</td>
+                  <td data-label="Reservados">{r.reservadas}</td>
+                  <td data-label="Em uso">{r.emprestadas}</td>
+                  <td data-label="Em manutenção">{r.emManutencao}</td>
+                  <td data-label="Inativos">{r.inativas}</td>
                 </tr>
               ))}
             </tbody>
@@ -395,28 +404,28 @@ export default function RelatoriosPanel() {
       {relatorioAtivo === 'historico' && (
         <div tabIndex={0} role="region" aria-labelledby="cap-r19" className="table-wrapper">
           <table className="data-table">
-            <caption id="cap-r19">RF 19 — Histórico de operações do empréstimo #{idEmpBusca} (view vw_historico_operacoes)</caption>
+            <caption id="cap-r19">Movimentações registradas para o empréstimo #{idEmpBusca}</caption>
             <thead>
               <tr>
-                <th>Operação</th>
+                <th>Etapa</th>
                 <th>Data</th>
                 <th>Hora</th>
-                <th>Usuário Executor</th>
+                <th>Responsável</th>
                 <th>Perfil</th>
               </tr>
             </thead>
             <tbody>
               {dados.map((r) => (
                 <tr key={r.idHistorico}>
-                  <th>{r.operacao}</th>
+                  <th>{formatarOperacao(r.operacao)}</th>
                   <td data-label="Data">{r.dataOperacao}</td>
                   <td data-label="Hora">{r.horaOperacao}</td>
-                  <td data-label="Executor">{r.usuarioExecutor}</td>
-                  <td data-label="Perfil">{r.perfilExecutor}</td>
+                  <td data-label="Responsável">{r.usuarioExecutor}</td>
+                  <td data-label="Perfil">{formatarPerfil(r.perfilExecutor)}</td>
                 </tr>
               ))}
               {!carregando && dados.length === 0 && (
-                <tr><td colSpan={5}>Nenhum registro encontrado para este empréstimo.</td></tr>
+                <tr><td colSpan={5}>Nenhum registro encontrado para este número de empréstimo.</td></tr>
               )}
             </tbody>
           </table>

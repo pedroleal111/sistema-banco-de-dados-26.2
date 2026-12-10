@@ -26,7 +26,6 @@ public class CatalogoController {
         this.jdbc = jdbc;
     }
 
-    // --- SALAS (RF 03) ---
     public record SalaDto(int idSala, String nome, boolean ativa) {}
     public record SalaForm(@NotBlank String nome, Boolean ativa) {}
     public record AtivaPatch(boolean ativa) {}
@@ -66,18 +65,17 @@ public class CatalogoController {
         boolean st = form.ativa() == null || form.ativa();
         int n = jdbc.update("UPDATE sala SET nome = ?, ativa = ? WHERE id_sala = ?",
                 form.nome().trim(), st ? 1 : 0, id);
-        if (n == 0) throw new BusinessException("Sala nao encontrada.", HttpStatus.NOT_FOUND);
+        if (n == 0) throw new BusinessException("Sala não encontrada.", HttpStatus.NOT_FOUND);
         return new SalaDto(id, form.nome().trim(), st);
     }
 
     @PatchMapping("/salas/{id}/ativa")
     public Map<String, Object> alternarSala(@PathVariable int id, @RequestBody AtivaPatch body) {
         int n = jdbc.update("UPDATE sala SET ativa = ? WHERE id_sala = ?", body.ativa() ? 1 : 0, id);
-        if (n == 0) throw new BusinessException("Sala nao encontrada.", HttpStatus.NOT_FOUND);
+        if (n == 0) throw new BusinessException("Sala não encontrada.", HttpStatus.NOT_FOUND);
         return Map.of("idSala", id, "ativa", body.ativa());
     }
 
-    // --- DISCIPLINAS (RF 04) ---
     public record DisciplinaDto(int idDisciplina, String nome, String codigo) {}
     public record DisciplinaForm(@NotBlank String nome, @NotBlank String codigo) {}
 
@@ -116,7 +114,7 @@ public class CatalogoController {
         String cod = form.codigo().trim().toUpperCase();
         int n = jdbc.update("UPDATE disciplina SET nome = ?, codigo = ? WHERE id_disciplina = ?",
                 form.nome().trim(), cod, id);
-        if (n == 0) throw new BusinessException("Disciplina nao encontrada.", HttpStatus.NOT_FOUND);
+        if (n == 0) throw new BusinessException("Disciplina não encontrada.", HttpStatus.NOT_FOUND);
         return new DisciplinaDto(id, form.nome().trim(), cod);
     }
 
@@ -124,10 +122,9 @@ public class CatalogoController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void excluirDisciplina(@PathVariable int id) {
         int n = jdbc.update("DELETE FROM disciplina WHERE id_disciplina = ?", id);
-        if (n == 0) throw new BusinessException("Disciplina nao encontrada.", HttpStatus.NOT_FOUND);
+        if (n == 0) throw new BusinessException("Disciplina não encontrada.", HttpStatus.NOT_FOUND);
     }
 
-    // --- TIPOS DE EQUIPAMENTO (RF 05) ---
     public record TipoEquipDto(int idTipo, String nome, String descricao, int totalUnidades) {}
     public record TipoEquipForm(@NotBlank String nome, String descricao) {}
 
@@ -172,7 +169,7 @@ public class CatalogoController {
         String desc = form.descricao() == null || form.descricao().isBlank() ? null : form.descricao().trim();
         int n = jdbc.update("UPDATE tipo_equipamento SET nome = ?, descricao = ? WHERE id_tipo = ?",
                 form.nome().trim(), desc, id);
-        if (n == 0) throw new BusinessException("Tipo de equipamento nao encontrado.", HttpStatus.NOT_FOUND);
+        if (n == 0) throw new BusinessException("Tipo de equipamento não encontrado.", HttpStatus.NOT_FOUND);
         Integer qtd = jdbc.queryForObject("SELECT COUNT(*) FROM equipamento WHERE id_tipo = ?", Integer.class, id);
         return new TipoEquipDto(id, form.nome().trim(), desc, qtd != null ? qtd : 0);
     }
@@ -182,13 +179,12 @@ public class CatalogoController {
     public void removerTipo(@PathVariable int id) {
         Integer qtd = jdbc.queryForObject("SELECT COUNT(*) FROM equipamento WHERE id_tipo = ?", Integer.class, id);
         if (qtd != null && qtd > 0) {
-            throw new BusinessException("RF05: Tipo com equipamentos cadastrados nao pode ser removido.", HttpStatus.CONFLICT);
+            throw new BusinessException("Não é possível remover um tipo que já possui unidades cadastradas.", HttpStatus.CONFLICT);
         }
         int n = jdbc.update("DELETE FROM tipo_equipamento WHERE id_tipo = ?", id);
-        if (n == 0) throw new BusinessException("Tipo de equipamento nao encontrado.", HttpStatus.NOT_FOUND);
+        if (n == 0) throw new BusinessException("Tipo de equipamento não encontrado.", HttpStatus.NOT_FOUND);
     }
 
-    // --- EQUIPAMENTOS / UNIDADES FISICAS (RF 06, RF 07) ---
     public record EquipamentoDto(
             int idEquipamento,
             int idTipo,
@@ -268,7 +264,7 @@ public class CatalogoController {
                     form.idTipo(), ident, id
             );
         }
-        if (n == 0) throw new BusinessException("Equipamento nao encontrado.", HttpStatus.NOT_FOUND);
+        if (n == 0) throw new BusinessException("Equipamento não encontrado.", HttpStatus.NOT_FOUND);
         return jdbc.queryForObject("""
                 SELECT eq.id_equipamento,
                        eq.id_tipo,
@@ -295,8 +291,7 @@ public class CatalogoController {
     @DeleteMapping("/equipamentos/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void removerEquipamento(@PathVariable int id) {
-        // Trigger trg_equipamento_before_delete e FK ON DELETE RESTRICT aplicam RF 06
         int n = jdbc.update("DELETE FROM equipamento WHERE id_equipamento = ?", id);
-        if (n == 0) throw new BusinessException("Equipamento nao encontrado.", HttpStatus.NOT_FOUND);
+        if (n == 0) throw new BusinessException("Equipamento não encontrado.", HttpStatus.NOT_FOUND);
     }
 }

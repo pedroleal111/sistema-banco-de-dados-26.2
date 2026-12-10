@@ -77,3 +77,6 @@ npm-debug.log*
 mysql-data/
 dump_*.sql
 backups/
+
+# Ferramentas locais baixadas pelos scripts
+.tools/
